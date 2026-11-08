@@ -190,3 +190,8 @@
 .pgmfb:empty { display:none; }
 .pgmfb ul { margin:4px 0 0; padding-left:20px; }
 .pgmfb .pgbtn { margin-left:8px; }
+
+/* ── COLOR-BLIND SAFE (Okabe-Ito colours: blue / orange / reddish purple instead of red / green) ── */
+.pgroot.pgcb { --pgc1:#56b4e9; --pgc2:#2fbf8f; --pgc3:#cc79a7; --pga:#e69f00; --pgkey:#56b4e9; --pggood:#56b4e9; --pgbad:#e69f00; --pgt:#e69f00; --pgy:#56b4e9; --pgtan:#f0e442; }
+.pgroot.pglm.pgcb { --pgc1:#0072b2; --pgc2:#007a5a; --pgc3:#a8457e; --pga:#b35a00; --pgkey:#0072b2; --pggood:#0072b2; --pgbad:#c04f00; --pgt:#c04f00; --pgy:#0072b2; --pgtan:#8a6d00; }
+.pgroot.pghc.pgcb { --pgc1:#56b4e9; --pgc2:#e69f00; --pgc3:#cc79a7; --pga:#ffff00; --pgkey:#56b4e9; --pggood:#56b4e9; --pgbad:#e69f00; --pgt:#e69f00; --pgy:#56b4e9; --pgtan:#ffff00; }

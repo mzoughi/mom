@@ -198,3 +198,8 @@
 .vgroot svg .vgarealab { fill:var(--vgtext); font-size:15px; font-weight:700; }
 .vggiven { margin:0 0 10px; padding:6px 10px; border-left:4px solid var(--vgaccent); background:var(--vgpanel); font-weight:700; }
 .vggiven[hidden] { display:none; }
+
+/* ── COLOR-BLIND SAFE (Okabe-Ito colours: blue / orange / reddish purple instead of red / green) ── */
+.vgroot.vgcb { --vgc1:#56b4e9; --vgc2:#2fbf8f; --vgc3:#cc79a7; --vga:#e69f00; --vgkey:#56b4e9; --vggood:#56b4e9; --vgbad:#e69f00; --vgt:#e69f00; --vgy:#56b4e9; --vgtan:#f0e442; }
+.vgroot.vglm.vgcb { --vgc1:#0072b2; --vgc2:#007a5a; --vgc3:#a8457e; --vga:#b35a00; --vgkey:#0072b2; --vggood:#0072b2; --vgbad:#c04f00; --vgt:#c04f00; --vgy:#0072b2; --vgtan:#8a6d00; }
+.vgroot.vghc.vgcb { --vgc1:#56b4e9; --vgc2:#e69f00; --vgc3:#cc79a7; --vga:#ffff00; --vgkey:#56b4e9; --vggood:#56b4e9; --vgbad:#e69f00; --vgt:#e69f00; --vgy:#56b4e9; --vgtan:#ffff00; }

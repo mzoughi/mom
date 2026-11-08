@@ -165,3 +165,8 @@
 .mdsr { position:absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 @media (max-width:600px) { .mdroot { padding:10px 8px 14px; } .mdread { gap:2px 10px; } }
 @media (prefers-reduced-motion:reduce) { .mdroot * { transition:none !important; } }
+
+/* ── COLOR-BLIND SAFE (Okabe-Ito colours: blue / orange / reddish purple instead of red / green) ── */
+.mdroot.mdcb { --mdc1:#56b4e9; --mdc2:#2fbf8f; --mdc3:#cc79a7; --mda:#e69f00; --mdkey:#56b4e9; --mdgood:#56b4e9; --mdbad:#e69f00; }
+.mdroot.mdlm.mdcb { --mdc1:#0072b2; --mdc2:#007a5a; --mdc3:#a8457e; --mda:#b35a00; --mdkey:#0072b2; --mdgood:#0072b2; --mdbad:#c04f00; }
+.mdroot.mdhc.mdcb { --mdc1:#56b4e9; --mdc2:#e69f00; --mdc3:#cc79a7; --mda:#ffff00; --mdkey:#56b4e9; --mdgood:#56b4e9; --mdbad:#e69f00; }

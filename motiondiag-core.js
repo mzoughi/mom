@@ -40,7 +40,7 @@ function choiceText(c) { return typeof c === 'string' ? c : c.t; }
 function shared(thisq) {
   var k = 'mdShared_' + thisq;
   if (!window[k]) window[k] = {
-    a11y: { lm:false, nr:true, hc:false, fs:0 },
+    a11y: { lm:false, nr:true, hc:false, cb:false, fs:0 },
     stages: {}, questions: {}, done: {}, finished: false
   };
   return window[k];
@@ -385,21 +385,23 @@ function build(cfg, thisq, host) {
     var bt = $(n); if (!bt) return;
     bt.classList.toggle('mda11yon', on);
     bt.setAttribute('aria-pressed', on ? 'true' : 'false');
-    bt.textContent = suffix ? label + ': ' + (on ? 'on' : 'off') : label;
+    bt.textContent = suffix ? label + ': ' + (on ? 'ON' : 'OFF') : label;
   }
   function applyA11y() {
     var r = host.querySelector('.mdroot'); if (!r) return;
     r.classList.toggle('mdlm', A.lm);
-    r.classList.toggle('mdhc', A.hc);
+    r.classList.toggle('mdhc', A.hc); r.classList.toggle('mdcb', A.cb);
     r.style.setProperty('--mdfs', FONT_SIZES[A.fs]);
-    setBtn('BtnLM', A.lm, 'Light mode');
-    setBtn('BtnNR', A.nr, 'Narration', true);
-    setBtn('BtnHC', A.hc, 'High contrast');
-    setBtn('BtnFS', A.fs > 0, 'Font size: ' + ['normal', 'large', 'extra large'][A.fs]);
+    setBtn('BtnLM', A.lm, 'LIGHT MODE');
+    setBtn('BtnNR', A.nr, 'NARRATION', true); setBtn('BtnCB', A.cb, 'COLOR-BLIND SAFE');
+    setBtn('BtnHC', A.hc, 'HIGH CONTRAST');
+    setBtn('BtnFS', A.fs > 0, 'FONT SIZE: ' + ['NORMAL', 'LARGE', 'EXTRA LARGE'][A.fs]);
     $('Nar').classList.toggle('mdnarshow', A.nr);
   }
   function toggleA11y(key) {
     if (key === 'fs') A.fs = (A.fs + 1) % 3; else A[key] = !A[key];
+    if (key === 'hc' && A.hc) A.lm = false;   /* high contrast and light mode switch each other off */
+    if (key === 'lm' && A.lm) A.hc = false;
     refreshAll(sh);   // display settings apply to every stage of this question
   }
   function refreshPills() {
@@ -551,10 +553,15 @@ function build(cfg, thisq, host) {
   function buildDOM() {
     var h = '<div class="mdroot" role="region" aria-label="Stage ' + cfg.stage + ' of ' + TOTAL + ': ' + cfg.title + '">'
       + '<div class="mda11y" role="toolbar" aria-label="Display options">'
-      + '<button type="button" class="mda11ybtn" id="' + id('BtnLM') + '">Light mode</button>'
-      + '<button type="button" class="mda11ybtn" id="' + id('BtnNR') + '">Narration: on</button>'
-      + '<button type="button" class="mda11ybtn" id="' + id('BtnHC') + '">High contrast</button>'
-      + '<button type="button" class="mda11ybtn" id="' + id('BtnFS') + '">Font size: normal</button></div>'
+
+      + '<button type="button" class="mda11ybtn" id="' + id('BtnHC') + '" aria-pressed="false">HIGH CONTRAST</button>'
+
+      + '<button type="button" class="mda11ybtn" id="' + id('BtnLM') + '" aria-pressed="false">LIGHT MODE</button>'
+
+      + '<button type="button" class="mda11ybtn" id="' + id('BtnCB') + '" aria-pressed="false">COLOR-BLIND SAFE</button>'
+
+      + '<button type="button" class="mda11ybtn" id="' + id('BtnNR') + '" aria-pressed="false">NARRATION: ON</button>'
+      + '<button type="button" class="mda11ybtn" id="' + id('BtnFS') + '">FONT SIZE: NORMAL</button></div>'
       + '<div id="' + id('Nar') + '" class="mdnarbar" role="status" aria-live="polite" aria-atomic="true"></div>'
       + '<h3 class="mdtitle">Stage ' + cfg.stage + ': ' + cfg.title + '</h3>'
       + '<ol class="mdpills" aria-label="Tutorial stages">';
@@ -636,6 +643,7 @@ function build(cfg, thisq, host) {
     $('BtnLM').addEventListener('click', function(){ toggleA11y('lm'); });
     $('BtnNR').addEventListener('click', function(){ toggleA11y('nr'); });
     $('BtnHC').addEventListener('click', function(){ toggleA11y('hc'); });
+    $('BtnCB').addEventListener('click', function(){ toggleA11y('cb'); });
     $('BtnFS').addEventListener('click', function(){ toggleA11y('fs'); });
   }
 

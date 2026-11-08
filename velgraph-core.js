@@ -47,7 +47,7 @@ function choiceText(c) { return typeof c === 'string' ? c : c.t; }
 function pad3(c) { c = String(c); while (c.length < 3) c = '0' + c; return c; }
 function shared(thisq) {
   var k = 'vgShared_' + thisq;
-  if (!window[k]) window[k] = { a11y: { lm:false, nr:true, hc:false, fs:0 }, stages: {}, items: {}, done: {}, finished: false };
+  if (!window[k]) window[k] = { a11y: { lm:false, nr:true, hc:false, cb:false, fs:0 }, stages: {}, items: {}, done: {}, finished: false };
   return window[k];
 }
 function refreshAll(sh) { for (var k in sh.stages) if (sh.stages.hasOwnProperty(k)) sh.stages[k](); }
@@ -362,17 +362,19 @@ function build(cfg, thisq, host) {
   function setBtn(n, on, label, suffix) {
     var bt = $(n); if (!bt) return;
     bt.classList.toggle('vga11yon', on); bt.setAttribute('aria-pressed', on ? 'true' : 'false');
-    bt.textContent = suffix ? label + ': ' + (on ? 'on' : 'off') : label;
+    bt.textContent = suffix ? label + ': ' + (on ? 'ON' : 'OFF') : label;
   }
   function applyA11y() {
     var r = host.querySelector('.vgroot'); if (!r) return;
-    r.classList.toggle('vglm', A.lm); r.classList.toggle('vghc', A.hc);
+    r.classList.toggle('vglm', A.lm); r.classList.toggle('vghc', A.hc); r.classList.toggle('vgcb', A.cb);
     r.style.setProperty('--vgfs', FONT_SIZES[A.fs]);
-    setBtn('BtnLM', A.lm, 'Light mode'); setBtn('BtnNR', A.nr, 'Narration', true);
-    setBtn('BtnHC', A.hc, 'High contrast'); setBtn('BtnFS', A.fs > 0, 'Font size: ' + ['normal', 'large', 'extra large'][A.fs]);
+    setBtn('BtnLM', A.lm, 'LIGHT MODE'); setBtn('BtnNR', A.nr, 'NARRATION', true); setBtn('BtnCB', A.cb, 'COLOR-BLIND SAFE');
+    setBtn('BtnHC', A.hc, 'HIGH CONTRAST'); setBtn('BtnFS', A.fs > 0, 'FONT SIZE: ' + ['NORMAL', 'LARGE', 'EXTRA LARGE'][A.fs]);
     $('Nar').classList.toggle('vgnarshow', A.nr);
   }
-  function toggleA11y(key) { if (key === 'fs') A.fs = (A.fs + 1) % 3; else A[key] = !A[key]; refreshAll(sh); }
+  function toggleA11y(key) { if (key === 'fs') A.fs = (A.fs + 1) % 3; else A[key] = !A[key];
+    if (key === 'hc' && A.hc) A.lm = false;   /* high contrast and light mode switch each other off */
+    if (key === 'lm' && A.lm) A.hc = false; refreshAll(sh); }
   function refreshPills() {
     for (var i = 1; i <= TOTAL; i++) {
       var li = $('Pill' + i); if (!li) continue;
@@ -604,10 +606,15 @@ function build(cfg, thisq, host) {
   function buildDOM() {
     var h = '<div class="vgroot" role="region" aria-label="Stage ' + cfg.stage + ' of ' + TOTAL + ': ' + cfg.title + '">'
       + '<div class="vga11y" role="toolbar" aria-label="Display options">'
-      + '<button type="button" class="vga11ybtn" id="' + id('BtnLM') + '">Light mode</button>'
-      + '<button type="button" class="vga11ybtn" id="' + id('BtnNR') + '">Narration: on</button>'
-      + '<button type="button" class="vga11ybtn" id="' + id('BtnHC') + '">High contrast</button>'
-      + '<button type="button" class="vga11ybtn" id="' + id('BtnFS') + '">Font size: normal</button></div>'
+
+      + '<button type="button" class="vga11ybtn" id="' + id('BtnHC') + '" aria-pressed="false">HIGH CONTRAST</button>'
+
+      + '<button type="button" class="vga11ybtn" id="' + id('BtnLM') + '" aria-pressed="false">LIGHT MODE</button>'
+
+      + '<button type="button" class="vga11ybtn" id="' + id('BtnCB') + '" aria-pressed="false">COLOR-BLIND SAFE</button>'
+
+      + '<button type="button" class="vga11ybtn" id="' + id('BtnNR') + '" aria-pressed="false">NARRATION: ON</button>'
+      + '<button type="button" class="vga11ybtn" id="' + id('BtnFS') + '">FONT SIZE: NORMAL</button></div>'
       + '<div id="' + id('Nar') + '" class="vgnarbar" role="status" aria-live="polite" aria-atomic="true"></div>'
       + '<h3 class="vgtitle">Stage ' + cfg.stage + ': ' + cfg.title + '</h3><ol class="vgpills" aria-label="Tutorial stages">';
     for (var i = 1; i <= TOTAL; i++) {
@@ -695,6 +702,7 @@ function build(cfg, thisq, host) {
     $('BtnLM').addEventListener('click', function(){ toggleA11y('lm'); });
     $('BtnNR').addEventListener('click', function(){ toggleA11y('nr'); });
     $('BtnHC').addEventListener('click', function(){ toggleA11y('hc'); });
+    $('BtnCB').addEventListener('click', function(){ toggleA11y('cb'); });
     $('BtnFS').addEventListener('click', function(){ toggleA11y('fs'); });
   }
 
