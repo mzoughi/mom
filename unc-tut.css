@@ -1,0 +1,135 @@
+/* =====================================================================
+   UNCERTAINTY TUTORIALS — shared stylesheet (unc-tut.css)
+   Everything is scoped under .utroot so it cannot restyle the MOM page.
+   ===================================================================== */
+.utroot {
+  --ut-bg:#0e1b26; --ut-panel:#152532; --ut-inset:#0a141c; --ut-line:#2a4152;
+  --ut-text:#dde7ef; --ut-muted:#93aabb; --ut-accent:#f2b84b; --ut-good:#77d6a0; --ut-bad:#f39a90; --ut-info:#8cc8f0;
+  --ut-rule:#132a38; --ut-given:#1a2b22;
+  --ut-math:'STIX Two Text','Cambria Math',Cambria,'Times New Roman',serif;
+  display:block; background:var(--ut-bg); color:var(--ut-text);
+  font-family:'Segoe UI','Source Sans 3','Helvetica Neue',Arial,sans-serif;
+  font-size:var(--utfs,15px); line-height:1.45;
+  padding:14px 14px 18px; border:1px solid var(--ut-line); border-radius:6px;
+  max-width:980px; margin:0 auto 14px; box-sizing:border-box; text-align:left;
+}
+.utroot * { box-sizing:border-box; }
+.utroot p, .utroot ol, .utroot ul, .utroot h3, .utroot h4, .utroot figure { margin:0; }
+.utroot button, .utroot select, .utroot input { font-family:inherit; font-size:inherit; }
+/* ---------- toolbar + narration ---------- */
+.uta11y { display:flex; flex-wrap:wrap; gap:6px; padding-bottom:10px; margin-bottom:10px; border-bottom:1px solid var(--ut-line); }
+.uta11ybtn { background:#2a2e3a; border:1px solid #404a60; color:#9aa8c4; padding:5px 10px; border-radius:3px;
+  font-size:11px !important; letter-spacing:.5px; cursor:pointer; min-height:30px; }
+.uta11ybtn:hover { color:#e0e8f8; border-color:#6a7a9a; }
+.uta11yon { background:rgba(0,232,208,.12); border-color:#00e8d0; color:#00e8d0; }
+.utnarbar { display:none; background:var(--ut-inset); border:1px solid var(--ut-line); border-left:4px solid var(--ut-accent);
+  color:var(--ut-text); padding:7px 12px; border-radius:3px; margin-bottom:10px; min-height:34px; font-style:italic; font-size:.92em; }
+.utnarbar.utnarshow { display:block; }
+.utroot :focus-visible { outline:3px solid var(--ut-accent); outline-offset:2px; }
+.utsr { position:absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+/* ---------- header ---------- */
+.uttitle { font-size:1.22em; font-weight:650; margin-bottom:2px; }
+.utsubtitle { color:var(--ut-muted); font-size:.93em; margin-bottom:10px; max-width:75ch; }
+.utstagebar { list-style:none; padding:0; display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+.utpill { border:1px solid var(--ut-line); color:var(--ut-muted); padding:3px 11px; border-radius:14px; font-size:.8em; }
+.utpillactive { border-color:var(--ut-accent); color:var(--ut-accent); font-weight:600; }
+.utpilldone { color:var(--ut-good); border-color:var(--ut-good); }
+/* ---------- item tabs: a progress track ---------- */
+.uttabs { display:flex; flex-wrap:wrap; gap:0; margin-bottom:12px; border:1px solid var(--ut-line); border-radius:4px; overflow:hidden; }
+.uttab { flex:1 1 120px; background:var(--ut-panel); color:var(--ut-text); border:0; border-right:1px solid var(--ut-line);
+  padding:7px 8px; cursor:pointer; text-align:left; font-size:.88em; min-height:38px; }
+.uttab:last-child { border-right:0; }
+.uttab:disabled { color:var(--ut-muted); opacity:.55; cursor:not-allowed; }
+.uttabn { display:inline-block; min-width:1.5em; height:1.5em; line-height:1.5em; text-align:center; border-radius:50%;
+  border:1px solid var(--ut-muted); font-size:.85em; margin-right:3px; }
+.uttabcur { background:var(--ut-inset); box-shadow:inset 0 -3px 0 var(--ut-accent); font-weight:600; }
+.uttabcur .uttabn { border-color:var(--ut-accent); color:var(--ut-accent); }
+.uttabdone .uttabn { background:var(--ut-good); border-color:var(--ut-good); color:var(--ut-bg); }
+/* ---------- layout ---------- */
+.utlayout { display:grid; grid-template-columns:minmax(250px, 360px) 1fr; gap:12px; align-items:start; }
+@media (max-width:760px) { .utlayout { grid-template-columns:1fr; } }
+.utcard { background:var(--ut-panel); border:1px solid var(--ut-line); border-radius:4px; padding:10px; display:flex; flex-direction:column; gap:10px; min-width:0; }
+.utcardt { font-weight:650; }
+.utgiven { background:var(--ut-given); border:1px solid var(--ut-line); border-left:4px solid var(--ut-good); border-radius:3px; padding:8px 10px; font-size:.95em; }
+.utgiven p + p { margin-top:6px; }
+.utrule { background:var(--ut-rule); border:1px solid var(--ut-line); border-left:4px solid var(--ut-info); border-radius:3px; padding:8px 10px; font-size:.92em; overflow-x:auto; }
+.utruleh { font-size:.78em; letter-spacing:.12em; text-transform:uppercase; color:var(--ut-info); font-weight:700; margin-bottom:4px; }
+.utrule p + p, .utrule p + ul, .utrule ul + p { margin-top:6px; }
+.utrule ul { padding-left:1.2em; }
+.utrule li { margin:3px 0; }
+.utwork { background:var(--ut-panel); border:1px solid var(--ut-line); border-radius:4px; padding:12px; display:flex; flex-direction:column; gap:12px; min-width:0; }
+.utworkh { font-size:1.02em; font-weight:650; }
+.utinstr { color:var(--ut-muted); font-size:.92em; max-width:72ch; }
+/* ---------- fields ---------- */
+.utfields { display:flex; flex-direction:column; gap:8px; }
+.utfield { border:1px solid var(--ut-line); border-left:5px solid var(--ut-line); border-radius:3px; background:var(--ut-inset); padding:8px 10px; display:flex; flex-direction:column; gap:6px; }
+.utfield.utfok { border-left-color:var(--ut-good); }
+.utfield.utfbad { border-left-color:var(--ut-bad); }
+.utflabel { font-size:.95em; }
+.utflabel .utstep { font-weight:700; color:var(--ut-accent); margin-right:4px; }
+.utfin { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.utroot input[type=text], .utroot select { background:var(--ut-bg); color:var(--ut-text); border:1px solid var(--ut-line); border-radius:3px; padding:6px 8px; min-height:36px; }
+.utroot input[type=text] { width:11em; max-width:100%; font-family:var(--ut-math); font-size:1.08em; }
+.utroot select { max-width:100%; }
+.utroot input:disabled, .utroot select:disabled { opacity:.75; }
+.utunit { font-family:var(--ut-math); }
+.utmark { font-weight:700; min-width:1.2em; }
+.utmarkok { color:var(--ut-good); }
+.utmarkbad { color:var(--ut-bad); }
+.utinok { border-color:var(--ut-good) !important; box-shadow:0 0 0 1px var(--ut-good); }
+.utinbad { border-color:var(--ut-bad) !important; box-shadow:0 0 0 1px var(--ut-bad); }
+/* ---------- buttons + feedback ---------- */
+.utbtnrow { display:flex; flex-wrap:wrap; gap:6px; }
+.utbtn { background:var(--ut-inset); border:1px solid var(--ut-line); color:var(--ut-text); padding:7px 12px; border-radius:3px; cursor:pointer; font-size:.9em; min-height:36px; }
+.utbtn:hover:not(:disabled) { border-color:var(--ut-info); color:var(--ut-info); }
+.utbtn:disabled { opacity:.45; cursor:not-allowed; }
+.utbtnmain { border-color:var(--ut-accent); color:var(--ut-accent); font-weight:600; }
+.utbtnmain:hover:not(:disabled) { background:rgba(242,184,75,.12); color:var(--ut-accent); border-color:var(--ut-accent); }
+.utbtnnext { border-color:var(--ut-good); color:var(--ut-good); font-weight:600; }
+.utfb { background:var(--ut-inset); border:1px solid var(--ut-line); border-radius:3px; padding:9px 11px; font-size:.93em; min-height:44px; }
+.utfb ul { margin:4px 0 0; padding-left:1.2em; }
+.utfb li { margin:3px 0; }
+.utfbgood { border-color:var(--ut-good); }
+.utfbgood .utfbhead { color:var(--ut-good); }
+.utfbbad { border-color:var(--ut-bad); }
+.utfbbad .utfbhead { color:var(--ut-bad); }
+.utfbinfo { border-color:var(--ut-info); }
+.utfbinfo .utfbhead { color:var(--ut-info); }
+.utfbhead { font-weight:650; }
+.utwrapnote { margin-top:6px; padding-top:6px; border-top:1px dashed var(--ut-line); }
+.utwrapnote p + p { margin-top:5px; }
+/* ---------- math ---------- */
+.utroot i, .utm { font-family:var(--ut-math); }
+.utm { font-size:1.06em; }
+.utfrac { display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; margin:0 .15em; line-height:1.15; }
+.utfrac > .utnum { border-bottom:max(1px,.06em) solid currentColor; padding:0 .2em .05em; }
+.utfrac > .utden { padding:.05em .2em 0; }
+.utsqrt { display:inline-flex; align-items:stretch; vertical-align:middle; white-space:nowrap; }
+.utsqrt > .utrsign { font-size:1.15em; line-height:1; align-self:center; margin-right:-.05em; }
+.utsqrt > .utrin { border-top:max(1px,.06em) solid currentColor; padding:.12em .15em 0; display:inline-block; }
+.uteq { display:block; margin:4px 0; overflow-x:auto; white-space:nowrap; }
+/* ---------- completion banner ---------- */
+.utcomplete { display:none; margin-top:12px; border:1px solid var(--ut-good); border-radius:4px; padding:12px; background:rgba(119,214,160,.08); }
+.utcomplete.utshow { display:block; }
+.utcomplete h4 { color:var(--ut-good); font-size:1.05em; margin-bottom:6px; }
+.utsummary { width:100%; border-collapse:collapse; font-size:.92em; margin-top:6px; }
+.utsummary th, .utsummary td { border:1px solid var(--ut-line); padding:4px 8px; text-align:center; }
+.utsummary th:first-child, .utsummary td:first-child { text-align:left; }
+/* ======================= THEMES ======================= */
+.utroot.utlm {
+  --ut-bg:#eef3f7; --ut-panel:#ffffff; --ut-inset:#f5f8fb; --ut-line:#b8c7d3; --ut-text:#13212c; --ut-muted:#4d6273;
+  --ut-accent:#9a5b00; --ut-good:#1f7a46; --ut-bad:#b3261e; --ut-info:#1f5f99; --ut-rule:#eef5fb; --ut-given:#eef8f1;
+}
+.utroot.utlm .uta11ybtn { background:#dde4ec; color:#3a4a5c; border-color:#9aa8b8; }
+.utroot.utlm .uta11yon { background:#cdeee9; color:#00695c; border-color:#00897b; }
+.utroot.utlm .utbtnmain:hover:not(:disabled) { background:rgba(154,91,0,.08); }
+.utroot.uthc {
+  --ut-bg:#000; --ut-panel:#000; --ut-inset:#000; --ut-line:#ffffff; --ut-text:#ffffff; --ut-muted:#e8e8e8;
+  --ut-accent:#ffff00; --ut-good:#00ff7f; --ut-bad:#ff6b6b; --ut-info:#7fdfff; --ut-rule:#000; --ut-given:#000;
+}
+.utroot.uthc .utbtn, .utroot.uthc select, .utroot.uthc input[type=text] { border-width:2px; }
+.utroot.utcb { --ut-good:#56b4e9; --ut-bad:#e69f00; }
+.utroot.utcb.utlm { --ut-good:#0072b2; --ut-bad:#b45f00; }
+.utroot.utcb.uthc { --ut-good:#56b4e9; --ut-bad:#ffb000; }
+@media (pointer:coarse) { .utroot input[type=text], .utroot select, .utbtn { min-height:42px; } .uta11ybtn { min-height:40px; } }
+@media (prefers-reduced-motion:reduce) { .utroot * { transition:none !important; animation:none !important; } }
