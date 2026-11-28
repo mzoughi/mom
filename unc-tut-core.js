@@ -1,12 +1,15 @@
 /* =====================================================================
    UNCERTAINTY TUTORIALS — SHARED ENGINE  (unc-tut-core.js)
-   Loaded once per page, before a tutorial content file (unc-tut-t1/2/3.js).
+   Loaded once per page, before a tutorial content file (unc-tut-t1/2/3/4.js).
    Provides: number parsing and precision checking, the stage/item engine,
    math-layout helpers, shared per-question state and accessibility helpers.
    A content file calls  UTCore.start(thisq, TUTORIAL)  where TUTORIAL is
    { id, title, stages:[ { name, subtitle, instr, rule, items:[ ITEM ] } ] }
-   ITEM  = { tab, title, given, rule?, fields:[ FIELD ], hint, wrap }
+   ITEM  = { tab, title, given, rule?, fig?, figInit?, fields:[ FIELD ], hint, wrap }
    FIELD = { type:'num'|'round'|'choice', prompt, unit?, ... } (see check()).
+   fig(thisq) returns HTML (usually an SVG) shown under the given values;
+   figInit(el, api) makes it interactive. api = { thisq, st (persistent
+   per-item object), done, say(msg), every(ms, fn), calm (reduced motion) }.
    ===================================================================== */
 (function(){
 'use strict';
@@ -72,7 +75,7 @@ UT.targetPlace = function(f){ if (f.place !== undefined) return f.place; var p =
 
 /* ---------------------------------------------------------------------
    FIELD CHECKING  ->  { ok:bool, msg:html }
-   num   : { ans, tol (relative, default 0.01) | atol (absolute), traps:[{v,tol?,msg}], miss, help }
+   num   : { ans, tol (relative, default 0.01) | atol (absolute), traps:[{v,tol?,atol?,msg}], miss, help }
    round : { ans (string), alt:[strings], place?, raw?, role:'unc'|'val'|'sf', why?, sci?, traps:[{s|v,msg}], help }
    choice: { opts:[[value,label]], ans, fb:{value:msg}, miss }
    --------------------------------------------------------------------- */
@@ -158,6 +161,8 @@ UT.tuts = {};
 UT.start = function(thisq, T){
   UT.tuts[thisq] = T;
   var SH = UT.state(thisq, T), NS = T.stages.length;
+  var timers = {};
+  function stopTimers(n){ (timers[n] || []).forEach(clearInterval); timers[n] = []; }
   function id(n, name){ return 'ut' + n + name + '_' + thisq; }
   function $(n, name){ return document.getElementById(id(n, name)); }
   function stageDone(n){ return SH.st[n].items.every(function(it){ return it.done; }); }
@@ -242,6 +247,7 @@ UT.start = function(thisq, T){
     var S = T.stages[n], It = S.items[SH.st[n].cur], rule = It.rule || S.rule;
     return '<figure class="utcard"><figcaption class="utcardt">' + (SH.st[n].cur + 1) + '. ' + It.title + '</figcaption>'
       + '<div class="utgiven" role="group" aria-label="Given">' + It.given + '</div>'
+      + (It.fig ? '<div class="utfig" id="' + id(n,'Fig') + '">' + It.fig(thisq) + '</div>' : '')
       + (rule ? '<div class="utrule" role="group" aria-label="Rule"><div class="utruleh">' + (It.ruleTitle || S.ruleTitle || 'Rule') + '</div>' + rule + '</div>' : '')
       + '</figure>';
   }
@@ -267,6 +273,13 @@ UT.start = function(thisq, T){
     var st = SH.st[n], S = T.stages[n], i = st.cur, It = S.items[i], d = st.items[i];
     $(n,'Tabs').innerHTML = tabsHTML(n);
     $(n,'Card').innerHTML = cardHTML(n);
+    stopTimers(n);
+    if (It.figInit && $(n,'Fig')) {
+      if (!d.fig) d.fig = {};
+      It.figInit($(n,'Fig'), { thisq:thisq, st:d.fig, done:d.done, say:function(m){ announce(n, m); },
+        every:function(ms, fn){ timers[n] = timers[n] || []; timers[n].push(setInterval(fn, ms)); },
+        calm:!!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) });
+    }
     var fl = '';
     It.fields.forEach(function(f, k){ fl += fieldHTML(n, i, k, f, d, d.done); });
     $(n,'Work').innerHTML = '<h4 class="utworkh" id="' + id(n,'WorkH') + '" tabindex="-1">' + (It.task || 'Work it out, step by step') + '</h4>'

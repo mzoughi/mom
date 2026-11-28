@@ -52,6 +52,8 @@
 .utcardt { font-weight:650; }
 .utgiven { background:var(--ut-given); border:1px solid var(--ut-line); border-left:4px solid var(--ut-good); border-radius:3px; padding:8px 10px; font-size:.95em; }
 .utgiven p + p { margin-top:6px; }
+.utgiven table { border-collapse:collapse; margin-top:4px; }
+.utgiven td, .utgiven th { border:1px solid var(--ut-line); padding:2px 8px; text-align:center; font-family:var(--ut-math); }
 .utrule { background:var(--ut-rule); border:1px solid var(--ut-line); border-left:4px solid var(--ut-info); border-radius:3px; padding:8px 10px; font-size:.92em; overflow-x:auto; }
 .utruleh { font-size:.78em; letter-spacing:.12em; text-transform:uppercase; color:var(--ut-info); font-weight:700; margin-bottom:4px; }
 .utrule p + p, .utrule p + ul, .utrule ul + p { margin-top:6px; }
@@ -108,6 +110,32 @@
 .utsqrt > .utrsign { font-size:1.15em; line-height:1; align-self:center; margin-right:-.05em; }
 .utsqrt > .utrin { border-top:max(1px,.06em) solid currentColor; padding:.12em .15em 0; display:inline-block; }
 .uteq { display:block; margin:4px 0; overflow-x:auto; white-space:nowrap; }
+/* ---------- figures (instrument scenes) ---------- */
+.utfig { background:var(--ut-inset); border:1px solid var(--ut-line); border-radius:3px; padding:8px; display:flex; flex-direction:column; gap:8px; }
+.utfig svg { display:block; width:100%; height:auto; }
+.utfigcap { font-size:.8em; color:var(--ut-muted); }
+.utfigctl { display:flex; flex-direction:column; gap:3px; font-size:.88em; }
+.utfigctl label { display:flex; justify-content:space-between; gap:8px; font-weight:600; }
+.utfigctl output { font-family:var(--ut-math); color:var(--ut-accent); font-weight:400; }
+.utroot input[type=range] { width:100%; accent-color:var(--ut-accent); min-height:28px; }
+.utsvl { stroke:var(--ut-text); stroke-width:1.2; fill:none; }
+.utsvm { stroke:var(--ut-muted); stroke-width:1; stroke-dasharray:4 3; fill:none; }
+.utsvt { fill:var(--ut-text); font-family:'Segoe UI',Arial,sans-serif; font-size:11px; }
+.utsvts { fill:var(--ut-muted); font-family:'Segoe UI',Arial,sans-serif; font-size:9.5px; }
+.utsvwood { fill:#e9d9a6; stroke:#8a7440; stroke-width:1; }
+.utsvtick { stroke:#2b2b2b; stroke-width:.9; }
+.utsvnum { fill:#2b2b2b; font-family:Arial,sans-serif; font-size:10px; }
+.utsvobj { fill:var(--ut-info); fill-opacity:.55; stroke:var(--ut-info); stroke-width:1.2; }
+.utsvptr { stroke:var(--ut-bad); stroke-width:2.2; }
+.utsvptrf { fill:var(--ut-bad); }
+.utsvsight { stroke:var(--ut-accent); stroke-width:1.2; stroke-dasharray:5 3; fill:none; }
+.utsveye { fill:var(--ut-accent); }
+.utsvmetal { fill:#c2c8cf; stroke:#5d6670; stroke-width:1; }
+.utsvrider { fill:#f2b84b; stroke:#5b3c00; stroke-width:1; }
+.utlcdbg { fill:#a9b99a; stroke:#3d4a35; stroke-width:2; }
+.utlcdtx { fill:#1c2418; font-family:'Courier New',Consolas,monospace; font-weight:700; }
+.utroot.uthc .utsvwood { fill:#fff; stroke:#fff; }
+.utroot.uthc .utlcdbg { fill:#fff; }
 /* ---------- completion banner ---------- */
 .utcomplete { display:none; margin-top:12px; border:1px solid var(--ut-good); border-radius:4px; padding:12px; background:rgba(119,214,160,.08); }
 .utcomplete.utshow { display:block; }
