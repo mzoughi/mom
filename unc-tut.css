@@ -136,6 +136,12 @@
 .utlcdtx { fill:#1c2418; font-family:'Courier New',Consolas,monospace; font-weight:700; }
 .utroot.uthc .utsvwood { fill:#fff; stroke:#fff; }
 .utroot.uthc .utlcdbg { fill:#fff; }
+/* ---------- stage challenge ---------- */
+.utchal { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; border:1px dashed var(--ut-accent); border-radius:4px;
+  background:var(--ut-inset); padding:8px 10px; margin-bottom:10px; font-size:.92em; }
+.utchal p { flex:1 1 280px; }
+.utchal.utchalon { border-style:solid; }
+.utchal.utchalok { border-color:var(--ut-good); border-style:solid; }
 /* ---------- completion banner ---------- */
 .utcomplete { display:none; margin-top:12px; border:1px solid var(--ut-good); border-radius:4px; padding:12px; background:rgba(119,214,160,.08); }
 .utcomplete.utshow { display:block; }

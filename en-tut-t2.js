@@ -16,7 +16,7 @@ function ch(prompt, opts, ans, o){ o = o || {}; o.type = 'choice'; o.prompt = pr
 function mk(item, sc){ if (sc){ item.fig = sc.fig; item.figInit = sc.figInit; } return item; }
 var g = 9.8, R = Math.PI / 180, SQ = '<sup>2</sup>';
 var J = 'J', MS = 'm/s', M = 'm';
-var INSTR = 'Work through the boxes in order. Use g = 9.8 m/s\u00B2 and keep three or four significant figures; answers within about 1% are accepted.';
+var INSTR = 'Work through the boxes in order. Use g = 9.8 m/s\u00B2. Give at least three significant figures: your answer and the correct answer are both rounded to three significant figures and compared, and a difference of 1 in the third digit is accepted to allow for rounding in earlier steps.';
 var NEG = 'Friction always takes energy out of the moving object: its work is negative.';
 
 var SPRING_RULE =
@@ -41,7 +41,7 @@ var sD = 12.5 / (2 * 0.3 * 5 * g), sUs = 22.5 - 0.3 * 5 * g * sD, sK = 2 * sUs /
 var tE = 0.5 * 250 * 0.0144, tF = 0.15 * 4 * g, tLoss = tF * 0.25, tD2 = Math.sqrt(2 * (tE - tLoss) / 250), tX = tE / tF, tPos = 0.25 - (tX - 0.25);
 
 var TUT = {
-  id:'e2', title:'Energy Tutorial 2: Springs and nonconservative forces',
+  id:'e2', grade:'sf', challenge:true, title:'Energy Tutorial 2: Springs and nonconservative forces',
   stages:[
   /* ================================ STAGE 1 ================================ */
   { name:'Spring potential energy',

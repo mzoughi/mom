@@ -16,7 +16,7 @@ function ch(prompt, opts, ans, o){ o = o || {}; o.type = 'choice'; o.prompt = pr
 function mk(item, sc){ if (sc){ item.fig = sc.fig; item.figInit = sc.figInit; } return item; }
 var g = 9.8, R = Math.PI / 180, SQ = '<sup>2</sup>';
 var J = 'J', MS = 'm/s', M = 'm';
-var INSTR = 'Work through the boxes in order. Use g = 9.8 m/s\u00B2 and keep three or four significant figures; answers within about 1% are accepted.';
+var INSTR = 'Work through the boxes in order. Use g = 9.8 m/s\u00B2. Give at least three significant figures: your answer and the correct answer are both rounded to three significant figures and compared, and a difference of 1 in the third digit is accepted to allow for rounding in earlier steps.';
 var SIGN = 'Check the sign: work is negative when the force has a component opposite to the motion.';
 
 /* ---------------- rule cards ---------------- */
@@ -51,7 +51,7 @@ var cVy = Math.sqrt(2 * g * 15), cV0 = Math.sqrt(625 + cVy * cVy), cK = 0.5 * 0.
 var sV = Math.sqrt(1.6 * g * 6), sVx = sV * Math.cos(35 * R), sY = 1.2 * (5 - 4 * Math.pow(Math.cos(35 * R), 2));
 
 var TUT = {
-  id:'e1', title:'Energy Tutorial 1: Work and conservation of mechanical energy',
+  id:'e1', grade:'sf', challenge:true, title:'Energy Tutorial 1: Work and conservation of mechanical energy',
   stages:[
   /* ================================ STAGE 1 ================================ */
   { name:'Work done by a force',

@@ -1,5 +1,5 @@
 /* =====================================================================
-   UNCERTAINTY TUTORIALS — SHARED ENGINE  (unc-tut-core.js)
+UNCERTAINTY, ENERGY AND TRIG TUTORIALS — SHARED ENGINE  (unc-tut-core.js)
    Loaded once per page, before a tutorial content file (unc-tut-t1/2/3/4.js).
    Provides: number parsing and precision checking, the stage/item engine,
    math-layout helpers, shared per-question state and accessibility helpers.
@@ -7,6 +7,9 @@
    { id, title, stages:[ { name, subtitle, instr, rule, items:[ ITEM ] } ] }
    ITEM  = { tab, title, given, rule?, fig?, figInit?, fields:[ FIELD ], hint, wrap }
    FIELD = { type:'num'|'round'|'choice', prompt, unit?, ... } (see check()).
+   Optional TUTORIAL flags:
+     grade:'sf'      numeric answers are judged by significant figures (see sfCheck)
+     challenge:true  each stage offers a one-try "test out" challenge on its last item
    fig(thisq) returns HTML (usually an SVG) shown under the given values;
    figInit(el, api) makes it interactive. api = { thisq, st (persistent
    per-item object), done, say(msg), every(ms, fn), calm (reduced motion) }.
@@ -94,8 +97,9 @@ UT.check = function(f, val){
   }
   if (!s) return { ok:false, empty:true, msg:'This box is empty.' };
   var p = UT.parse(s);
-  if (!p) return { ok:false, msg:'Type a plain number such as 0.013, 2.3e-2 or 2.3\u00D710^-2 (no units, no \u00B1 sign).' };
+  if (!p) return { ok:false, fmt:true, msg:'Type a plain number such as 0.013, 2.3e-2 or 2.3\u00D710^-2 (no units, no \u00B1 sign).' };
   var i, tr;
+  if (f.type === 'num' && f.sf) return sfCheck(f, p, s);
   if (f.type === 'num') {
     if (near(p.v, f.ans, f)) return { ok:true };
     if (f.traps) for (i=0; i<f.traps.length; i++) { tr = f.traps[i]; if (near(p.v, tr.v, f, tr)) return { ok:false, msg:tr.msg, trap:true }; }
@@ -134,6 +138,33 @@ UT.check = function(f, val){
     return { ok:false, msg:'The number of digits is right, but the last digit is off. Round the unrounded value (' + UT.fmt(raw) + ') carefully: look at the first digit you drop.' };
   return { ok:false, msg:f.miss || ('The number of digits is right but the value is not. ' + (role === 'sf' ? 'Recompute, then round.' : 'Check the earlier steps.')) };
 };
+/* ---------------------------------------------------------------------
+   SIGNIFICANT-FIGURE GRADING  (fields with f.sf = number of sig figs, default 3)
+   The student's value and the exact answer are both rounded to f.sf significant
+   figures (the decimal place is set by the exact answer). They must agree to
+   within f.slack (default 1) in that last digit, which allows for rounding in
+   earlier steps. Extra digits are fine; fewer are not, unless the entry is
+   exactly right (0, 90, 0.75, 1.5 ...). Traps keep their own tolerance.
+   --------------------------------------------------------------------- */
+function sfCheck(f, p, s){
+  var a = f.ans, v = p.v, n = f.sf, slack = f.slack === undefined ? 1 : f.slack, i, tr;
+  if (Math.abs(v - a) <= 1e-9 * Math.max(Math.abs(a), 1e-12)) return { ok:true };
+  function traps(){
+    if (f.traps) for (i=0; i<f.traps.length; i++) { tr = f.traps[i]; if (near(v, tr.v, f, tr)) return { ok:false, msg:tr.msg, trap:true }; }
+    return null;
+  }
+  if (a === 0) return traps() || { ok:false, msg:f.miss || 'Not quite. Recompute this step.' };
+  var place = Math.floor(Math.log(Math.abs(a)) / Math.LN10 + 1e-12) - (n - 1);
+  var unit = Math.pow(10, place), ra = UT.roundTo(a, place);
+  if (p.lo <= place && Math.abs(UT.roundTo(v, place) - ra) <= unit * (slack + 1e-6)) return { ok:true };
+  var t = traps(); if (t) return t;
+  var words = ['zero','one','two','three','four','five','six'][n] || String(n);
+  if (p.lo > place && UT.same(UT.roundTo(a, p.lo), v, p.lo))
+    return { ok:false, msg:'Right value, but rounded too far. Give at least <b>' + words + ' significant figures</b>.' };
+  if (Math.abs(v - a) <= 0.03 * Math.abs(a))
+    return { ok:false, msg:'Close, but it does not agree to ' + words + ' significant figures. Avoid rounding in the middle of the calculation: keep extra digits until the final answer.' };
+  return { ok:false, msg:f.miss || 'Not quite. Recompute this step, keeping a few extra digits (do not round yet).' };
+}
 UT.fmt = function(x){ if (!isFinite(x)) return String(x); var a = Math.abs(x); if (a !== 0 && (a < 1e-3 || a >= 1e6)) return x.toExponential(4); return String(Number(x.toPrecision(6))); };
 
 /* ---------------------------------------------------------------------
@@ -160,12 +191,32 @@ UT.state = function(thisq, T){
 UT.tuts = {};
 UT.start = function(thisq, T){
   UT.tuts[thisq] = T;
+  if (T.grade === 'sf') T.stages.forEach(function(S){ S.items.forEach(function(It){ It.fields.forEach(function(f){
+    if (f.type === 'num' && f.sf !== false && !f.sf) f.sf = 3; }); }); });
   var SH = UT.state(thisq, T), NS = T.stages.length;
   var timers = {};
   function stopTimers(n){ (timers[n] || []).forEach(clearInterval); timers[n] = []; }
   function id(n, name){ return 'ut' + n + name + '_' + thisq; }
   function $(n, name){ return document.getElementById(id(n, name)); }
   function stageDone(n){ return SH.st[n].items.every(function(it){ return it.done; }); }
+  function lastI(n){ return T.stages[n].items.length - 1; }
+  function chalOn(n){ return SH.st[n].chal === 'active'; }
+  function canChal(n){
+    var st = SH.st[n];
+    return !!T.challenge && T.stages[n].items.length > 1 && !st.chal && !st.items.some(function(d){ return d.done; });
+  }
+  function chalBar(n){
+    var S = T.stages[n], L = lastI(n), st = SH.st[n];
+    if (canChal(n))
+      return '<div class="utchal"><p><b>Already know this?</b> Skip ahead with the <b>stage challenge</b>: item ' + (L+1) + ', \u201C' + S.items[L].title + '\u201D. '
+        + 'You get <b>one try</b> and no hints. Get every box right and the whole stage is complete; miss any box and you work through the stage from item 1.</p>'
+        + '<button type="button" class="utbtn utbtnmain" id="' + id(n,'ChalGo') + '">Take the challenge</button></div>';
+    if (chalOn(n))
+      return '<div class="utchal utchalon" role="status"><p><b>Challenge in progress.</b> One try, no hints. Empty boxes and unreadable entries do not use up your try.</p>'
+        + '<button type="button" class="utbtn" id="' + id(n,'ChalNo') + '">Cancel the challenge</button></div>';
+    if (st.chal === 'passed') return '<div class="utchal utchalok"><p><b>Challenge passed.</b> The other items are marked as skipped; open any of them to see its worked answer.</p></div>';
+    return '';
+  }
 
   /* ---- reporting to an optional hidden MOM answer box ---- */
   function report(){
@@ -232,13 +283,13 @@ UT.start = function(thisq, T){
       + '</div>';
   }
   function tabsHTML(n){
-    var st = SH.st[n], S = T.stages[n], h = '<div class="uttabs" role="group" aria-label="Items in this stage">';
+    var st = SH.st[n], S = T.stages[n], h = chalBar(n) + '<div class="uttabs" role="group" aria-label="Items in this stage">';
     S.items.forEach(function(It, i){
-      var done = st.items[i].done, unlocked = done || i === 0 || st.items[i-1].done;
+      var done = st.items[i].done, unlocked = chalOn(n) ? i === lastI(n) : (done || i === 0 || st.items[i-1].done);
       h += '<button type="button" class="uttab' + (i === st.cur ? ' uttabcur' : '') + (done ? ' uttabdone' : '') + '" data-item="' + i + '"'
         + (unlocked ? '' : ' disabled') + (i === st.cur ? ' aria-current="true"' : '') + '>'
         + '<span class="uttabn">' + (i+1) + '</span> ' + It.tab
-        + (done ? ' <span aria-hidden="true">\u2713</span><span class="utsr"> (done)</span>' : (unlocked ? '' : '<span class="utsr"> (locked)</span>'))
+        + (st.items[i].skipped ? ' <span aria-hidden="true">\u21B7</span><span class="utsr"> (skipped)</span>' : done ? ' <span aria-hidden="true">\u2713</span><span class="utsr"> (done)</span>' : (unlocked ? '' : '<span class="utsr"> (locked)</span>'))
         + '</button>';
     });
     return h + '</div>';
@@ -270,7 +321,9 @@ UT.start = function(thisq, T){
       + '</div></div>';
   }
   function render(n){
-    var st = SH.st[n], S = T.stages[n], i = st.cur, It = S.items[i], d = st.items[i];
+    var st = SH.st[n], S = T.stages[n];
+    if (chalOn(n)) st.cur = lastI(n);
+    var i = st.cur, It = S.items[i], d = st.items[i], lock = d.done || !!d.chalLock, ch = chalOn(n);
     $(n,'Tabs').innerHTML = tabsHTML(n);
     $(n,'Card').innerHTML = cardHTML(n);
     stopTimers(n);
@@ -281,17 +334,20 @@ UT.start = function(thisq, T){
         calm:!!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) });
     }
     var fl = '';
-    It.fields.forEach(function(f, k){ fl += fieldHTML(n, i, k, f, d, d.done); });
+    It.fields.forEach(function(f, k){ fl += fieldHTML(n, i, k, f, d, lock); });
     $(n,'Work').innerHTML = '<h4 class="utworkh" id="' + id(n,'WorkH') + '" tabindex="-1">' + (It.task || 'Work it out, step by step') + '</h4>'
       + '<p class="utinstr">' + (It.instr || S.instr) + '</p>'
+      + (ch ? '<p class="utinstr"><b>Stage challenge: one try, no hints.</b></p>' : '')
       + '<div class="utfields">' + fl + '</div>'
       + '<div class="utbtnrow">'
-      + '<button type="button" class="utbtn utbtnmain" id="' + id(n,'Check') + '"' + (d.done ? ' disabled' : '') + '>Check my work</button>'
-      + '<button type="button" class="utbtn" id="' + id(n,'Hint') + '"' + (d.done ? ' disabled' : '') + '>Hint</button>'
-      + '<button type="button" class="utbtn" id="' + id(n,'Clear') + '"' + (d.done ? ' disabled' : '') + '>Clear</button>'
+      + '<button type="button" class="utbtn utbtnmain" id="' + id(n,'Check') + '"' + (lock ? ' disabled' : '') + '>' + (ch ? 'Submit my challenge' : 'Check my work') + '</button>'
+      + '<button type="button" class="utbtn" id="' + id(n,'Hint') + '"' + (lock || ch ? ' disabled' : '') + '>Hint</button>'
+      + '<button type="button" class="utbtn" id="' + id(n,'Clear') + '"' + (lock ? ' disabled' : '') + '>Clear</button>'
       + '</div><div class="utfb" id="' + id(n,'Fb') + '"></div>';
     bind(n);
-    if (d.done) showSuccess(n, false);
+    if (d.skipped) { setFb(n, '<span class="utfbhead">Skipped: you passed the stage challenge.</span>' + (It.wrap ? '<div class="utwrapnote"><p><b>Worked answer</b></p>' + It.wrap + '</div>' : '') + nextBtn(n, i), 'info'); bindNext(n, i); }
+    else if (d.done) showSuccess(n, false);
+    else if (d.chalLock) chalFailFb(n);
     else if (d.msg) setFb(n, d.msg.html, d.msg.tone);
     else setFb(n, 'Fill in every box, then select <b>Check my work</b>. Keep a few extra digits in the steps that say \u201Cunrounded\u201D.', '');
     if (stageDone(n)) stageBanner(n, false);
@@ -315,6 +371,16 @@ UT.start = function(thisq, T){
       if (ins[j].tagName === 'INPUT') ins[j].addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); check(n); } });
     }
     $(n,'Check').addEventListener('click', function(){ check(n); });
+    var cg = $(n,'ChalGo'), cn = $(n,'ChalNo');
+    if (cg) cg.addEventListener('click', function(){
+      st.chal = 'active'; st.cur = lastI(n); var d = st.items[st.cur]; d.inp = {}; d.mark = {}; d.msg = null;
+      render(n); var h = $(n,'WorkH'); if (h) { try { h.focus({ preventScroll:true }); } catch(e){ h.focus(); } }
+      announce(n, 'Challenge started: item ' + (st.cur+1) + ', ' + T.stages[n].items[st.cur].title + '. One try, no hints.');
+    });
+    if (cn) cn.addEventListener('click', function(){
+      var d = st.items[lastI(n)]; d.inp = {}; d.mark = {}; d.msg = null;
+      delete st.chal; st.cur = 0; render(n); announce(n, 'Challenge cancelled. Item 1: ' + T.stages[n].items[0].title + '.');
+    });
     $(n,'Hint').addEventListener('click', function(){ hint(n); });
     $(n,'Clear').addEventListener('click', function(){
       var d = st.items[st.cur]; d.inp = {}; d.mark = {}; d.msg = null; render(n); announce(n, 'Boxes cleared.');
@@ -322,6 +388,7 @@ UT.start = function(thisq, T){
   }
   function check(n){
     var st = SH.st[n], i = st.cur, It = T.stages[n].items[i], d = st.items[i], issues = [], blanks = 0, firstBad = -1;
+    if (chalOn(n)) return checkChal(n);
     d.tries++;
     It.fields.forEach(function(f, k){
       var r = UT.check(f, d.inp[k]);
@@ -340,6 +407,47 @@ UT.start = function(thisq, T){
     announce(n, 'Not yet. ' + issues[0]);
     var el = firstBad >= 0 ? $(n, 'F' + i + '_' + firstBad) : null; if (el) { try { el.focus({ preventScroll:true }); } catch(e){ el.focus(); } }
   }
+  function checkChal(n){
+    var st = SH.st[n], i = st.cur, It = T.stages[n].items[i], d = st.items[i], res = [], pre = [];
+    It.fields.forEach(function(f, k){
+      var r = UT.check(f, d.inp[k]); res.push(r);
+      if (r.empty) pre.push('Step ' + (k+1) + ' is empty.');
+      else if (r.fmt) pre.push('<b>Step ' + (k+1) + ':</b> ' + r.msg);
+    });
+    if (pre.length) {   /* not graded: the try is not used up */
+      d.msg = { html:'<span class="utfbhead">Not submitted yet: your try is not used up.</span><ul><li>' + pre.join('</li><li>') + '</li></ul>', tone:'info' };
+      render(n); announce(n, 'Not submitted yet. ' + UT.plain(pre[0])); return;
+    }
+    d.tries++;
+    var issues = [];
+    res.forEach(function(r, k){
+      if (r.ok) d.mark[k] = 'ok';
+      else { d.mark[k] = 'bad'; issues.push('<b>Step ' + (k+1) + ':</b> ' + r.msg); }
+    });
+    if (!issues.length) {
+      st.chal = 'passed';
+      st.items.forEach(function(x, j){ if (j !== i) { x.done = true; x.skipped = true; } });
+      d.done = true; d.msg = null; report(); render(n); showSuccess(n, true); return;
+    }
+    st.chal = 'failed'; d.chalLock = true; d.chalIssues = issues;
+    render(n);
+    announce(n, 'Challenge not passed. ' + UT.plain(issues[0]) + ' Select Start at item 1.');
+  }
+  function chalFailFb(n){
+    var st = SH.st[n], d = st.items[st.cur], issues = d.chalIssues || [];
+    setFb(n, '<span class="utfbhead">Challenge not passed: ' + issues.length + (issues.length === 1 ? ' box' : ' boxes') + ' to fix.</span><ul><li>' + issues.join('</li><li>') + '</li></ul>'
+      + '<p>No problem: work through the stage from item 1. You will meet this item again at the end.</p>'
+      + '<div class="utbtnrow" style="margin-top:8px"><button type="button" class="utbtn utbtnnext" id="' + id(n,'Restart') + '">Start at item 1: ' + T.stages[n].items[0].tab + '</button></div>', 'bad');
+    $(n,'Restart').addEventListener('click', function(){
+      d.inp = {}; d.mark = {}; d.msg = null; delete d.chalLock; delete d.chalIssues; d.wrong = {};
+      goTo(n, 0);
+    });
+  }
+  function nextBtn(n, i){
+    if (i >= T.stages[n].items.length - 1) return '';
+    return '<div class="utbtnrow" style="margin-top:8px"><button type="button" class="utbtn utbtnnext" id="' + id(n,'Next') + '">Go to item ' + (i+2) + ': ' + T.stages[n].items[i+1].tab + '</button></div>';
+  }
+  function bindNext(n, i){ var nb = $(n,'Next'); if (nb) nb.addEventListener('click', function(){ goTo(n, i + 1); }); }
   function hint(n){
     var st = SH.st[n], It = T.stages[n].items[st.cur], d = st.items[st.cur], H = It.hint;
     var list = Array.isArray(H) ? H : [H || 'Use the rule card on the left.'];
@@ -380,10 +488,11 @@ UT.start = function(thisq, T){
     var rows = '';
     T.stages.forEach(function(S, k){
       var ch = 0, hi = 0; SH.st[k].items.forEach(function(d){ ch += d.tries; hi += d.hints; });
-      rows += '<tr><td>' + (k+1) + '. ' + S.name + '</td><td>' + S.items.length + '</td><td>' + ch + '</td><td>' + hi + '</td></tr>';
+      var c = SH.st[k].chal, route = c === 'passed' ? 'Challenge passed' : c === 'failed' ? 'Worked through (challenge missed)' : 'Worked through';
+      rows += '<tr><td>' + (k+1) + '. ' + S.name + '</td><td>' + S.items.length + '</td><td>' + ch + '</td><td>' + hi + '</td>' + (T.challenge ? '<td>' + route + '</td>' : '') + '</tr>';
     });
     comp.innerHTML = '<h4>' + T.title + ' complete</h4><p>All ' + NS + ' stages are complete. Take a snapshot of this panel and paste it in the answer box below.</p>'
-      + '<table class="utsummary"><caption class="utsr">Checks and hints used per stage</caption><thead><tr><th scope="col">Stage</th><th scope="col">Items</th><th scope="col">Checks used</th><th scope="col">Hints used</th></tr></thead><tbody>' + rows + '</tbody></table>'
+      + '<table class="utsummary"><caption class="utsr">Checks and hints used per stage</caption><thead><tr><th scope="col">Stage</th><th scope="col">Items</th><th scope="col">Checks used</th><th scope="col">Hints used</th>' + (T.challenge ? '<th scope="col">Route</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table>'
       + '<p style="margin-top:6px">Completed ' + SH.finishedAt.toLocaleString() + '.</p>';
     comp.classList.add('utshow');
     report();

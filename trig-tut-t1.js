@@ -15,8 +15,8 @@ function num(prompt, ans, o){ o = o || {}; o.type = 'num'; o.prompt = prompt; o.
 function ch(prompt, opts, ans, o){ o = o || {}; o.type = 'choice'; o.prompt = prompt; o.opts = opts; o.ans = ans; return o; }
 function q(){ return thisq; }
 var R = Math.PI / 180, DEG = '\u00B0', M = 'm';
-var INSTR = 'Work through the boxes in order. Keep three or four significant figures; answers within about 1% are accepted.';
-var AINSTR = 'Type each angle in degrees (no \u00B0 sign needed). Answers within 0.15\u00B0 are accepted.';
+var INSTR = 'Work through the boxes in order. Give at least three significant figures: your answer and the correct answer are both rounded to three significant figures and compared, and a difference of 1 in the third digit is accepted to allow for rounding in earlier steps.';
+var AINSTR = 'Type each angle in degrees (no \u00B0 sign needed), to three significant figures, for example 36.9. A whole number such as 43 is fine when the angle is exact.';
 var DEGMODE = 'Your calculator is in <b>radian</b> mode. Switch it to <b>degree</b> mode (DEG) and recompute.';
 
 /* ---------- colors (scoped to .utroot) ---------- */
@@ -307,7 +307,7 @@ var pA = 1.2 * Math.cos(35 * R), pH = 1.2 - pA, pH15 = 1.2 * (1 - Math.cos(15 * 
 var dY = 0.75 * Math.cos(30 * R), cRise = 1.5 * Math.cos(65 * R);
 
 var TUT = {
-  id:'tg1', title:'Trig Tutorial: Right triangles, angles and heights',
+  id:'tg1', grade:'sf', challenge:true, title:'Trig Tutorial: Right triangles, angles and heights',
   stages:[
   /* ================================ STAGE 1 ================================ */
   { name:'The right-triangle toolkit',

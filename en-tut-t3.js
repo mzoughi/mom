@@ -1,7 +1,8 @@
 /* =====================================================================
-   ENERGY TUTORIAL 3 — SYSTEMS AND ROTATIONAL KINETIC ENERGY
+   ENERGY TUTORIAL 3 \u2014 SYSTEMS AND ROTATIONAL KINETIC ENERGY
    (en-tut-t3.js)  Load after unc-tut-core.js and en-tut-figs.js.
-   Stage 1: systems of connected objects (Atwood machine, block on a table,
+Stage 1: systems of connected objects (Atwood machine in two steps: the system
+            and its energies, then the motion; block on a table,
             incline + pulley + spring)
    Stage 2: rolling objects (spinning up a sphere, cylinder down a ramp,
             ring up a ramp, the rolling race)
@@ -18,7 +19,7 @@ function ch(prompt, opts, ans, o){ o = o || {}; o.type = 'choice'; o.prompt = pr
 function mk(item, sc){ if (sc){ item.fig = sc.fig; item.figInit = sc.figInit; } return item; }
 var g = 9.8, R = Math.PI / 180, SQ = '<sup>2</sup>';
 var J = 'J', MS = 'm/s', M = 'm';
-var INSTR = 'Work through the boxes in order. Use g = 9.8 m/s\u00B2 and keep three or four significant figures; answers within about 1% are accepted.';
+var INSTR = 'Work through the boxes in order. Use g = 9.8 m/s\u00B2. Give at least three significant figures: your answer and the correct answer are both rounded to three significant figures and compared, and a difference of 1 in the third digit is accepted to allow for rounding in earlier steps.';
 
 var SYS_RULE =
   '<p>Treat everything that moves as <b>one system</b>. Add up the energy of every part:</p>'
@@ -51,7 +52,7 @@ var tA = g * 0.5 * 0.01 / (0.5 * 0.01 + 0.08), tV = Math.sqrt(2 * tA * 1.2), tT 
 var mV = Math.sqrt(2 * 1.5 * g * 0.8 / 6.5);
 
 var TUT = {
-  id:'e3', title:'Energy Tutorial 3: Systems and rotational kinetic energy',
+id:'e3', title:'Energy Tutorial 3: Systems and rotational kinetic energy', grade:'sf', challenge:true,
   stages:[
   /* ================================ STAGE 1 ================================ */
   { name:'Systems of connected objects',
@@ -59,31 +60,57 @@ var TUT = {
     instr:INSTR, ruleTitle:'Energy of a system', rule:SYS_RULE,
     doneMsg:'You can handle several objects at once. Next: objects that roll, which store energy in their spin as well.',
     items:[
-    mk({ tab:'Atwood', title:'An Atwood machine',
+    mk({ tab:'Atwood: system', title:'An Atwood machine: what is in the system?',
       given:'<p>A 3.00-kg block (<i>m</i><sub>1</sub>) hangs <span class="utm"><i>h</i> = 1.20 m</span> above the floor, tied by a light string over a light, frictionless pulley to a 2.00-kg block (<i>m</i><sub>2</sub>) resting on the floor. The system is released from rest. Use the floor as the reference level for both blocks.</p>',
       fields:[
-        num('Mechanical energy of the system at release:', 3 * g * 1.2, { unit:J, traps:[ { v:5 * g * 1.2, msg:'<i>m</i><sub>2</sub> starts on the floor: its <i>U</i><sub>g</sub> is zero.' } ] }),
-        ch('Just as <i>m</i><sub>1</sub> reaches the floor, the system\u2019s energy is\u2026', [['a','\u00BD(m\u2081 + m\u2082)v\u00B2 + m\u2082gh'],['b','\u00BDm\u2081v\u00B2'],['c','\u00BD(m\u2081 + m\u2082)v\u00B2']], 'a',
-          { fb:{ b:'Both blocks are moving, and <i>m</i><sub>2</sub> is now <i>h</i> above the floor.', c:'<i>m</i><sub>2</sub> has risen by <i>h</i>: include <i>m</i><sub>2</sub><i>gh</i>.' } }),
-        num('Speed of the blocks just as <i>m</i><sub>1</sub> reaches the floor:', aV, { unit:MS, traps:[
+        ch('To use gravitational potential energy, the system should be\u2026', [['all','both blocks, the string, the pulley and the Earth'],['blocks','the two blocks only'],['m1','the falling block m\u2081 only']], 'all',
+          { fb:{ blocks:'Without the Earth in the system, gravity is an outside force: you would have to calculate its work instead of using <i>U</i><sub>g</sub> = <i>mgy</i>. Include the Earth.',
+                 m1:'<i>m</i><sub>1</sub> alone does not keep its energy: the string pulls up on it and passes energy to <i>m</i><sub>2</sub>. Include everything that moves together, and the Earth.' } }),
+        ch('Which kinds of energy does this system have?', [['kug','kinetic energy of each block and gravitational potential energy of each block'],['k1u1','kinetic and potential energy of m\u2081 only'],['spring','kinetic, gravitational and spring potential energy'],['rot','kinetic energy of the blocks and rotational kinetic energy of the pulley']], 'kug',
+          { fb:{ k1u1:'<i>m</i><sub>2</sub> also moves and rises: it gains both kinds of energy.', spring:'There is no spring in this system.', rot:'The pulley is <b>light</b> (negligible mass), so its rotational kinetic energy is negligible. Pulleys with mass come in Stage 3.' } }),
+        ch('Does any nonconservative force do net work on the system?', [['none','No: no friction or air resistance, and the string tension is internal'],['tension','Yes: the tension does work on both blocks'],['grav','Yes: gravity does work']], 'none',
+          { fb:{ tension:'The tension does positive work on <i>m</i><sub>2</sub> and an equal amount of negative work on <i>m</i><sub>1</sub> (same force, same distance, opposite directions). Its net work is zero: it only moves energy from <i>m</i><sub>1</sub> to <i>m</i><sub>2</sub>.',
+                 grav:'With the Earth inside the system, gravity is accounted for by the potential energy. So mechanical energy is conserved.' } }),
+        num('At release: kinetic energy of <i>m</i><sub>1</sub>, <i>K</i><sub>1</sub>:', 0, { unit:J, miss:'Released from rest: <i>v</i> = 0.' }),
+        num('At release: kinetic energy of <i>m</i><sub>2</sub>, <i>K</i><sub>2</sub>:', 0, { unit:J, miss:'Released from rest: <i>v</i> = 0.' }),
+        num('At release: gravitational potential energy of <i>m</i><sub>1</sub>, <i>U</i><sub>1</sub>:', 3 * g * 1.2, { unit:J, traps:[ { v:3.6, msg:'<i>U</i> = <i>mgy</i>: include <i>g</i>.' } ] }),
+        num('At release: gravitational potential energy of <i>m</i><sub>2</sub>, <i>U</i><sub>2</sub>:', 0, { unit:J, traps:[ { v:2 * g * 1.2, msg:'<i>m</i><sub>2</sub> starts on the floor, the reference level: <i>y</i> = 0.' } ], miss:'<i>m</i><sub>2</sub> starts on the floor, the reference level: <i>y</i> = 0.' }),
+        num('Mechanical energy of the system, <i>E</i> = <i>K</i><sub>1</sub> + <i>K</i><sub>2</sub> + <i>U</i><sub>1</sub> + <i>U</i><sub>2</sub>:', 3 * g * 1.2, { unit:J, traps:[ { v:5 * g * 1.2, msg:'<i>m</i><sub>2</sub> starts on the floor: its <i>U</i><sub>g</sub> is zero.' } ] })
+      ],
+      hint:['Released from rest means both kinetic energies are zero.', '<i>U</i> = <i>mgy</i>, with <i>y</i> measured up from the floor.'],
+      wrap:'<p>The system is the two blocks, the string, the light pulley and the Earth. At release, all <b>35.3 J</b> is <i>m</i><sub>1</sub>\u2019s gravitational potential energy. Only conservative forces do net work, so <i>E</i> stays 35.3 J as the blocks move: next we follow where it goes.</p>' },
+      G.scene(G.atwood(), { states:[ { name:'Release', v:{ K:0, Ug:3 * g * 1.2 } } ], note:'All the energy starts as gravitational potential energy of m\u2081.' })),
+
+    mk({ tab:'Atwood: motion', title:'An Atwood machine: when m\u2081 reaches the floor',
+      given:'<p>The same Atwood machine: <i>m</i><sub>1</sub> = 3.00 kg released from rest 1.20 m above the floor, <i>m</i><sub>2</sub> = 2.00 kg starting on the floor, light pulley, floor as the reference level. You found <i>E</i> = 35.3 J. Follow the system to the instant <i>m</i><sub>1</sub> reaches the floor.</p>',
+      fields:[
+        num('Potential energy of <i>m</i><sub>1</sub> then, <i>U</i><sub>1</sub>:', 0, { unit:J, traps:[ { v:3 * g * 1.2, msg:'<i>m</i><sub>1</sub> is now on the floor: <i>y</i> = 0.' } ] }),
+        num('Potential energy of <i>m</i><sub>2</sub> then, <i>U</i><sub>2</sub>:', 2 * g * 1.2, { unit:J, traps:[ { v:0, msg:'The string is taut: <i>m</i><sub>2</sub> has risen the same 1.20 m that <i>m</i><sub>1</sub> fell.' } ], miss:'The string is taut: <i>m</i><sub>2</sub> has risen the same 1.20 m that <i>m</i><sub>1</sub> fell.' }),
+        ch('How do the speeds of the two blocks compare?', [['same','They are equal: the string makes them move together'],['m2','m\u2082 is faster because it is lighter'],['m1','m\u2081 is faster because it is falling']], 'same',
+          { fb:{ m2:'A taut string makes both blocks move the same distance in the same time: same speed.', m1:'A taut string makes both blocks move the same distance in the same time: same speed.' } }),
+        num('Total kinetic energy of the system, <i>K</i><sub>1</sub> + <i>K</i><sub>2</sub>:', 3 * g * 1.2 - 2 * g * 1.2, { unit:J, traps:[ { v:3 * g * 1.2, msg:'Not all of the 35.3 J is kinetic: <i>m</i><sub>2</sub> now has 23.5 J of potential energy. <i>K</i> = <i>E</i> \u2212 <i>U</i><sub>2</sub>.' } ] }),
+        num('Speed of the blocks:', aV, { unit:MS, traps:[
           { v:Math.sqrt(2 * g * 1.2), msg:'That is free fall. <i>m</i><sub>1</sub> has to lift <i>m</i><sub>2</sub> and speed it up too.' },
-          { v:Math.sqrt(2 * g * 1.2 * 3 / 5), msg:'Include the potential energy <i>m</i><sub>2</sub> gains: <i>m</i><sub>1</sub><i>gh</i> = \u00BD(<i>m</i><sub>1</sub> + <i>m</i><sub>2</sub>)<i>v</i>\u00B2 + <i>m</i><sub>2</sub><i>gh</i>.' } ] }),
+          { v:Math.sqrt(2 * g * 1.2 * 3 / 5), msg:'Include the potential energy <i>m</i><sub>2</sub> gains: \u00BD(<i>m</i><sub>1</sub> + <i>m</i><sub>2</sub>)<i>v</i>\u00B2 = <i>E</i> \u2212 <i>U</i><sub>2</sub>.' },
+          { v:Math.sqrt(2 * g * 0.4), msg:'Both blocks share the kinetic energy: use <i>m</i><sub>1</sub> + <i>m</i><sub>2</sub> = 5.00 kg in \u00BD<i>mv</i>\u00B2.' } ] }),
+        num('Kinetic energy of <i>m</i><sub>1</sub>, <i>K</i><sub>1</sub>:', 1.5 * aV * aV, { unit:J }),
+        num('Kinetic energy of <i>m</i><sub>2</sub>, <i>K</i><sub>2</sub>:', aV * aV, { unit:J }),
         num('After <i>m</i><sub>1</sub> lands, the string goes slack and <i>m</i><sub>2</sub> keeps rising. Maximum height of <i>m</i><sub>2</sub> above the floor:', 1.44, { unit:M, traps:[
           { v:1.2, msg:'<i>m</i><sub>2</sub> is still moving upward at 2.17 m/s when <i>m</i><sub>1</sub> lands.' },
           { v:0.24, msg:'That is the extra rise. Add the 1.20 m it had already risen.' } ] })
       ],
-      hint:['<i>m</i><sub>1</sub><i>gh</i> = \u00BD(<i>m</i><sub>1</sub> + <i>m</i><sub>2</sub>)<i>v</i>\u00B2 + <i>m</i><sub>2</sub><i>gh</i>, so <i>v</i> = \u221A[2(<i>m</i><sub>1</sub> \u2212 <i>m</i><sub>2</sub>)<i>gh</i>/(<i>m</i><sub>1</sub> + <i>m</i><sub>2</sub>)].', 'Then for <i>m</i><sub>2</sub> alone: extra rise = <i>v</i>\u00B2/(2<i>g</i>).'],
-      wrap:'<p><i>v</i> = \u221A[2(1.00)(9.8)(1.20)/5.00] = <b>2.17 m/s</b>; then <i>m</i><sub>2</sub> rises another 0.240 m, to <b>1.44 m</b>. When <i>m</i><sub>1</sub> hits the floor, its 7.06 J of kinetic energy is lost to the collision.</p>' },
+      hint:['<i>E</i> is still 35.3 J, and now <i>E</i> = <i>K</i><sub>1</sub> + <i>K</i><sub>2</sub> + <i>U</i><sub>2</sub>.', '\u00BD(<i>m</i><sub>1</sub> + <i>m</i><sub>2</sub>)<i>v</i>\u00B2 = 11.8 J gives <i>v</i>. Then <i>K</i><sub>1</sub> = \u00BD<i>m</i><sub>1</sub><i>v</i>\u00B2 and <i>K</i><sub>2</sub> = \u00BD<i>m</i><sub>2</sub><i>v</i>\u00B2.', 'For <i>m</i><sub>2</sub> alone after the string goes slack: extra rise = <i>v</i>\u00B2/(2<i>g</i>).'],
+      wrap:'<p>Of the 35.3 J, 23.5 J is now <i>m</i><sub>2</sub>\u2019s potential energy and 11.8 J is kinetic (7.06 J in <i>m</i><sub>1</sub>, 4.70 J in <i>m</i><sub>2</sub>), so <b><i>v</i> = 2.17 m/s</b>. Then <i>m</i><sub>2</sub> rises another 0.240 m, to <b>1.44 m</b>. When <i>m</i><sub>1</sub> hits the floor, its 7.06 J of kinetic energy is lost in the collision.</p>' },
       G.scene(G.atwood(), { states:[ { name:'Release', v:{ K:0, Ug:3 * g * 1.2, Th:0 } }, { name:'m\u2081 lands', v:{ K:2.5 * aV * aV, Ug:2 * g * 1.2, Th:0 } }, { name:'m\u2082 at top', v:{ K:0, Ug:2 * g * 1.44, Th:1.5 * aV * aV } } ], note:'The red bar on the right is m\u2081\u2019s kinetic energy, lost when it hits the floor.' })),
 
     mk({ tab:'Table', title:'A block on a table pulled by a hanging block',
       given:'<p>A 4.00-kg block (<i>m</i><sub>1</sub>) on a horizontal table is tied by a string over a light pulley to a hanging 1.50-kg block (<i>m</i><sub>2</sub>). Released from rest, <i>m</i><sub>2</sub> falls <span class="utm"><i>h</i> = 0.800 m</span>.</p>',
-      fields:[
+fields:[
+        ch('As <i>m</i><sub>2</sub> falls, which energies of the system change?', [['a','kinetic energy of both blocks; gravitational potential energy of m\u2082 only'],['b','kinetic energy of both blocks; gravitational potential energy of both blocks'],['c','kinetic and gravitational potential energy of m\u2082 only']], 'a',
+          { fb:{ b:'<i>m</i><sub>1</sub> slides horizontally: its height, and so its <i>U</i><sub>g</sub>, never changes.', c:'<i>m</i><sub>1</sub> speeds up too: it gains kinetic energy.' } }),
         num('If the table is frictionless, the speed after <i>m</i><sub>2</sub> falls 0.800 m:', bV, { unit:MS, traps:[
           { v:Math.sqrt(2 * g * 0.8), msg:'That is free fall. <i>m</i><sub>2</sub> also has to speed up <i>m</i><sub>1</sub>.' },
           { v:Math.sqrt(2 * 1.5 * g * 0.8 / 4), msg:'Both blocks move at <i>v</i>: the kinetic energy is \u00BD(<i>m</i><sub>1</sub> + <i>m</i><sub>2</sub>)<i>v</i>\u00B2.' } ] }),
-        ch('Why is there no potential-energy term for <i>m</i><sub>1</sub>?', [['flat','It moves horizontally, so its height does not change'],['small','It is small enough to ignore'],['norm','The normal force cancels it']], 'flat',
-          { fb:{ small:'It is not small: it is zero, because <i>m</i><sub>1</sub> stays at the same height.', norm:'The normal force does no work on <i>m</i><sub>1</sub>, and <i>m</i><sub>1</sub> stays at the same height: \u0394<i>U</i> = 0.' } }),
         num('Now the table is rough, \u03BC<sub>k</sub> = 0.150. Work done by friction on <i>m</i><sub>1</sub>:', bWf, { unit:J, traps:[
           { v:-bWf, msg:'Friction removes energy: its work is negative.' },
           { v:-0.15 * 1.5 * g * 0.8, msg:'Friction acts on <i>m</i><sub>1</sub>, the block on the table: <i>F</i><sub>N</sub> = <i>m</i><sub>1</sub><i>g</i>.' } ] }),
@@ -95,7 +122,9 @@ var TUT = {
 
     mk({ tab:'Incline + spring', title:'Two blocks, an incline and a spring',
       given:'<p>A 25.0-kg block (<i>m</i><sub>1</sub>) hangs from a string that passes over a light, frictionless pulley to a 15.0-kg block (<i>m</i><sub>2</sub>) on a frictionless 35.0\u00B0 incline. Below <i>m</i><sub>1</sub>, a spring (<span class="utm"><i>k</i> = 300 N/m</span>) connects it to the floor. The spring starts <b>stretched</b> by 0.250 m, and the system is released from rest. Find the speed of the blocks when the spring reaches its natural length (so <i>m</i><sub>1</sub> has moved down 0.250 m).</p>',
-      fields:[
+fields:[
+        ch('Which energies change as the blocks move?', [['all','kinetic and gravitational potential energy of both blocks, and the spring potential energy'],['nos','kinetic and gravitational potential energy of both blocks only'],['m1','kinetic, gravitational and spring potential energy of m\u2081 only']], 'all',
+          { fb:{ nos:'The spring goes from stretched to relaxed: its energy changes too.', m1:'<i>m</i><sub>2</sub> speeds up and moves up the incline: its <i>K</i> and <i>U</i><sub>g</sub> change as well.' } }),
         num('Change in gravitational potential energy of <i>m</i><sub>1</sub>:', cU1, { unit:J, traps:[ { v:-cU1, msg:'<i>m</i><sub>1</sub> moves <b>down</b>: its potential energy decreases.' } ] }),
         num('Change in gravitational potential energy of <i>m</i><sub>2</sub>:', cU2, { unit:J, traps:[ { v:15 * g * 0.25, msg:'<i>m</i><sub>2</sub> moves 0.250 m <i>along the incline</i>; it rises only 0.250 sin 35.0\u00B0.' }, { v:-cU2, msg:'<i>m</i><sub>2</sub> moves up the incline: its potential energy increases.' } ] }),
         num('Change in spring potential energy:', cUs, { unit:J, traps:[ { v:-cUs, msg:'The spring goes from stretched to relaxed: it <i>releases</i> its energy.' } ] }),
