@@ -511,33 +511,32 @@ b.addEventListener('click', function(){ openStage(n + 1, true); });
 if (focus) b.focus();
 } else finalSummary(focus);
 }
-function finalSummary(fresh){
-var n = NS - 1, comp = $(n,'Comp'); if (!comp) return;
-var allDone = true; for (var k=0; k<NS; k++) if (!stageDone(k)) allDone = false;
-if (!allDone) return;
-if (!SH.finishedAt) SH.finishedAt = new Date();
-var rows = '';
-T.stages.forEach(function(S, k){
-var ch = 0, hi = 0; SH.st[k].items.forEach(function(d){ ch += d.tries; hi += d.hints; });
-var c = SH.st[k].chal, route = c === 'passed' ? 'Challenge passed' : c === 'failed' ? 'Worked through (challenge missed)' : 'Worked through';
-var early = SH.st[k].items.every(function(d){ return d.restored; });
- rows += '<tr><td>' + (k+1) + '. ' + S.name + (early ? ' (earlier session)' : '') + '</td><td>' + S.items.length + '</td><td>' + ch + '</td><td>' + hi + '</td>' + (T.challenge ? '<td>' + (early ? 'Recorded earlier' : route) + '</td>' : '') + '</tr>';
- });
- var linked = !!getBox();
- comp.innerHTML = '<h4>' + T.title + ' complete</h4><p>All ' + NS + ' stages are complete. '
- + (linked ? 'Your completion has been recorded. Select <b>Submit</b> to receive credit.' : 'Take a snapshot of this panel and paste it in the answer box below.') + '</p>'
- + '<table class="utsummary"><caption class="utsr">Checks and hints used per stage</caption><thead><tr><th scope="col">Stage</th><th scope="col">Items</th><th scope="col">Checks used</th><th scope="col">Hints used</th>' + (T.challenge ? '<th scope="col">Route</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table>'
- + '<p style="margin-top:6px">' + (SH.restored === NS ? 'Completion was recorded in an earlier session.' : 'Completed ' + SH.finishedAt.toLocaleString() + '.') + '</p>';
+ function finalSummary(fresh){
+  var n = NS - 1, comp = $(n,'Comp'); if (!comp) return;
+  var allDone = true; for (var k=0; k<NS; k++) if (!stageDone(k)) allDone = false;
+  if (!allDone) return;
+  if (!SH.finishedAt) SH.finishedAt = new Date();
+  var rows = '';
+  T.stages.forEach(function(S, k){
+   var ch = 0, hi = 0; SH.st[k].items.forEach(function(d){ ch += d.tries; hi += d.hints; });
+   var c = SH.st[k].chal, route = c === 'passed' ? 'Challenge passed' : c === 'failed' ? 'Worked through (challenge missed)' : 'Worked through';
+   var early = SH.st[k].items.every(function(d){ return d.restored; });
+   rows += '<tr><td>' + (k+1) + '. ' + S.name + (early ? ' (earlier session)' : '') + '</td><td>' + S.items.length + '</td><td>' + ch + '</td><td>' + hi + '</td>'
+    + (T.challenge ? '<td>' + (early ? 'Recorded earlier' : route) + '</td>' : '') + '</tr>';
+  });
+  var linked = !!getBox();
+  comp.innerHTML = '<h4>' + T.title + ' complete</h4><p>All ' + NS + ' stages are complete. '
+   + (linked ? 'Your completion has been recorded. Select <b>Submit</b> to receive credit.' : 'Take a snapshot of this panel and paste it in the answer box below.') + '</p>'
+   + '<table class="utsummary"><caption class="utsr">Checks and hints used per stage</caption><thead><tr><th scope="col">Stage</th><th scope="col">Items</th><th scope="col">Checks used</th><th scope="col">Hints used</th>'
+   + (T.challenge ? '<th scope="col">Route</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table>'
+   + '<p style="margin-top:6px">' + (SH.restored === NS ? 'Completion was recorded in an earlier session.' : 'Completed ' + SH.finishedAt.toLocaleString() + '.') + '</p>';
+  comp.classList.add('utshow');
+  report();
+  if (fresh) {
+   comp.setAttribute('tabindex', '-1'); try { comp.focus({ preventScroll:false }); } catch(e){}
+   announce(n, linked ? 'Tutorial complete. Your completion has been recorded. Select Submit to receive credit.' : 'Tutorial complete. Take a snapshot of the summary and paste it in the answer box.');
+  }
  }
-comp.innerHTML = '<h4>' + T.title + ' complete</h4><p>All ' + NS + ' stages are complete. Take a snapshot of this panel and paste it in the answer box below.</p>'
-+ '<table class="utsummary"><caption class="utsr">Checks and hints used per stage</caption><thead><tr><th scope="col">Stage</th><th scope="col">Items</th><th scope="col">Checks used</th><th scope="col">Hints used</th>' + (T.challenge ? '<th scope="col">Route</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table>'
-+ '<p style="margin-top:6px">Completed ' + SH.finishedAt.toLocaleString() + '.</p>';
-comp.classList.add('utshow');
-report();
-if (fresh) {
-comp.setAttribute('tabindex', '-1'); try { comp.focus({ preventScroll:false }); } catch(e){}
- announce(n, linked ? 'Tutorial complete. Your completion has been recorded. Select Submit to receive credit.' : 'Tutorial complete. Take a snapshot of the summary and paste it in the answer box.');    }
-}
 function goTo(n, i){
 SH.st[n].cur = i; render(n);
 var h = $(n,'WorkH'); if (h) { try { h.focus({ preventScroll:true }); } catch(e){ h.focus(); } }
@@ -590,6 +589,5 @@ return true;
 var tries = 0;
 (function go(){ if (build()) return; if (tries++ < 50) setTimeout(go, 100); })();
 };
-
 window.UTCore = UT;
 })();
