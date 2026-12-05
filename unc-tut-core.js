@@ -528,7 +528,7 @@ var early = SH.st[k].items.every(function(d){ return d.restored; });
  + (linked ? 'Your completion has been recorded. Select <b>Submit</b> to receive credit.' : 'Take a snapshot of this panel and paste it in the answer box below.') + '</p>'
  + '<table class="utsummary"><caption class="utsr">Checks and hints used per stage</caption><thead><tr><th scope="col">Stage</th><th scope="col">Items</th><th scope="col">Checks used</th><th scope="col">Hints used</th>' + (T.challenge ? '<th scope="col">Route</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table>'
  + '<p style="margin-top:6px">' + (SH.restored === NS ? 'Completion was recorded in an earlier session.' : 'Completed ' + SH.finishedAt.toLocaleString() + '.') + '</p>';
- });
+ }
 comp.innerHTML = '<h4>' + T.title + ' complete</h4><p>All ' + NS + ' stages are complete. Take a snapshot of this panel and paste it in the answer box below.</p>'
 + '<table class="utsummary"><caption class="utsr">Checks and hints used per stage</caption><thead><tr><th scope="col">Stage</th><th scope="col">Items</th><th scope="col">Checks used</th><th scope="col">Hints used</th>' + (T.challenge ? '<th scope="col">Route</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table>'
 + '<p style="margin-top:6px">Completed ' + SH.finishedAt.toLocaleString() + '.</p>';
