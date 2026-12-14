@@ -1,7 +1,8 @@
 /* =====================================================================
    CALCULUS TUTORIAL 1 — DERIVATIVES IN PHYSICS
    (calc-tut-t1.js)  Load after unc-tut-core.js.  Self-contained figures.
-   Stage 1: the derivative as a slope (secant to tangent, power rule, reading x-t graphs)
+   Stage 1: the derivative as a slope (secant to tangent, power rule, reading x-t graphs
+            with a clickable point / secant / tangent tool)
    Stage 2: product, quotient and chain rules (oscillator, drag, current peak)
    Stage 3: applications (maximum height, force from potential energy, gradient, differentials)
    Each stage offers a one-try challenge; sliders explore, answers use the given values.
@@ -31,13 +32,14 @@
       '.utroot .mtexp{font-size:.8em;color:var(--ut-muted);font-style:italic}' +
       '.utroot .mtread{font-family:var(--ut-math);font-size:.92em;margin-top:2px}' +
       '.utroot .mttbl{border-collapse:collapse;margin:4px 0;font-size:.95em}' +
-      '.utroot .mttbl td,.utroot .mttbl th{border:1px solid var(--ut-line);padding:2px 7px;text-align:center}';
+      '.utroot .mttbl td,.utroot .mttbl th{border:1px solid var(--ut-line);padding:2px 7px;text-align:center}' +
+      '.utroot .mtpts{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}' +
+      '.utroot .mtpts button{min-height:30px;min-width:34px;padding:2px 8px;font-weight:700}' +
+      '.utroot .mtpts button[aria-pressed="true"]{background:var(--mt-d);color:#111;border-color:var(--mt-d)}' +
+      '.utroot svg .mtpt{cursor:pointer}';
     document.head.appendChild(s);
   })();
 
-  /* =====================================================================
-     SVG PRIMITIVES  (angles in degrees, counter-clockwise from +x, y up)
-     ===================================================================== */
   function n1(v){ return (Math.round(v * 10) / 10).toString(); }
   function P(c, a, r){ return [c[0] + r * Math.cos(a * R), c[1] - r * Math.sin(a * R)]; }
   function svg(w, h, aria, body){ return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + U.esc(aria) + '">' + body + '</svg>'; }
@@ -57,24 +59,11 @@
     var bx = b[0] - hl * c, by = b[1] - hl * s;
     return ln(a, [bx, by], col, w) + '<polygon points="' + n1(b[0]) + ',' + n1(b[1]) + ' ' + n1(bx + hw * s) + ',' + n1(by - hw * c) + ' ' + n1(bx - hw * s) + ',' + n1(by + hw * c) + '" style="fill:var(' + col + ')"/>';
   }
-  function arc(c, r, a1, a2, lab, o){
-    o = o || {};
-    if (Math.abs(a2 - a1) < 0.01) return '';
-    var lo = Math.min(a1, a2), hi = Math.max(a1, a2), p1 = P(c, lo, r), p2 = P(c, hi, r), big = (hi - lo) > 180 ? 1 : 0, col = o.col || '--mt-e';
-    var s = '<path d="M' + n1(p1[0]) + ' ' + n1(p1[1]) + ' A' + r + ' ' + r + ' 0 ' + big + ' 0 ' + n1(p2[0]) + ' ' + n1(p2[1]) + '" style="fill:none;stroke:var(' + col + ');stroke-width:' + (o.w || 1.5) + '"/>';
-    if (lab) s += tx(P(c, (lo + hi) / 2, r + (o.off || 11)), lab, { col:col, size:o.size || 14 });
-    return s;
-  }
   function dot(p, r, col){ return '<circle cx="' + n1(p[0]) + '" cy="' + n1(p[1]) + '" r="' + (r || 3) + '" style="fill:var(' + (col || '--ut-text') + ')"/>'; }
   function pline(pts, col, w, dash){ return '<polyline points="' + pts.map(function(p){ return n1(p[0]) + ',' + n1(p[1]); }).join(' ') + '" style="fill:none;stroke:var(' + (col || '--ut-text') + ');stroke-width:' + (w || 1.6) + (dash ? ';stroke-dasharray:' + dash : '') + ';stroke-linejoin:round"/>'; }
-  function poly(pts, style){ return '<polygon points="' + pts.map(function(p){ return n1(p[0]) + ',' + n1(p[1]); }).join(' ') + '" style="' + style + '"/>'; }
-  function rect(x, y, w, h, style){ return '<rect x="' + n1(x) + '" y="' + n1(y) + '" width="' + n1(w) + '" height="' + n1(h) + '" style="' + style + '"/>'; }
-  var SUP = { '-':'⁻', '0':'⁰', '1':'¹', '2':'²', '3':'³', '4':'⁴', '5':'⁵', '6':'⁶', '7':'⁷', '8':'⁸', '9':'⁹', '.':'·' };
-  function sup(n){ return String(n).split('').map(function(c){ return SUP[c] || c; }).join(''); }
   function mn(v){ return String(v).replace('-', '−'); }
   function f3(v, d){ var x = Number(v.toFixed(d === undefined ? 2 : d)); if (x === 0) x = 0; return mn(x.toFixed(d === undefined ? 2 : d)); }
 
-  /* a function plot: o = { x0, y0 (top-left), w, h, xmin, xmax, ymin, ymax } */
   function plot(o){
     var p = {};
     p.X = function(x){ return o.x0 + (x - o.xmin) / (o.xmax - o.xmin) * o.w; };
@@ -95,25 +84,9 @@
       for (var i = 0; i <= n; i++){ var x = a + (b - a) * i / n, y = Math.max(lo, Math.min(hi, f(x))); pts.push(p.pt(x, y)); }
       return pline(pts, col, w || 2, dash);
     };
-    /* shaded area between f and the x axis from a to b (fill colour chosen by sign of f) */
-    p.area = function(f, a, b, colPos, colNeg){
-      var s = '', n = 80;
-      function piece(x1, x2, col){
-        var pts = [p.pt(x1, 0)];
-        for (var i = 0; i <= n; i++){ var x = x1 + (x2 - x1) * i / n; pts.push(p.pt(x, f(x))); }
-        pts.push(p.pt(x2, 0));
-        return poly(pts, 'fill:var(' + col + ');fill-opacity:.28;stroke:none');
-      }
-      var xs = [a], i, last = f(a);
-      for (i = 1; i <= 400; i++){ var x = a + (b - a) * i / 400, v = f(x); if ((v > 0) !== (last > 0)) xs.push(x); last = v; }
-      xs.push(b);
-      for (i = 0; i < xs.length - 1; i++){ var m = f((xs[i] + xs[i + 1]) / 2); s += piece(xs[i], xs[i + 1], m >= 0 ? colPos : (colNeg || colPos)); }
-      return s;
-    };
     return p;
   }
 
-  /* figure + slider; the slider only explores, the answers use the given values */
   function explore(o){
     function id(){ return 'mtX' + o.tag + q(); }
     return {
@@ -141,16 +114,20 @@
   /* =====================================================================
      FIGURES
      ===================================================================== */
-  /* graph of f with the tangent line at x = v; o = { box, f, df, xs, ys, xl, yl, a, b, aria(v), extra(p, v) } */
+  /* graph of f with the tangent line at x = v, clipped to the plot box */
   function tangentFig(o, v){
     var p = plot(o.box), s = '', y = o.f(v), m = o.df(v), d = (o.box.xmax - o.box.xmin) * 0.22;
     s += p.axes(o.xs, o.ys, o.xl, o.yl) + p.curve(o.f, '--mt-a', 2.2, o.a, o.b);
-    var xa = v - d, xb = v + d, B = o.box;
-    if (Math.abs(m) > 1e-9) { var x1 = v + (B.ymin - y) / m, x2 = v + (B.ymax - y) / m, lo = Math.min(x1, x2), hi = Math.max(x1, x2); xa = Math.max(xa, lo, B.xmin); xb = Math.min(xb, hi, B.xmax); }
-    s += ln(p.pt(xa, y + m * (xa - v)), p.pt(xb, y + m * (xb - v)), '--mt-d', 1.8);
+    s += clipLine(o.box, p, v, y, m, d, '--mt-d', 1.8);
     if (o.extra) s += o.extra(p, v);
     s += dot(p.pt(v, y), 4.5, '--mt-d');
     return svg(340, o.H || 214, o.aria(v), s);
+  }
+  function clipLine(B, p, v, y, m, d, col, w, dash){
+    var xa = v - d, xb = v + d;
+    if (Math.abs(m) > 1e-9) { var x1 = v + (B.ymin - y) / m, x2 = v + (B.ymax - y) / m; xa = Math.max(xa, Math.min(x1, x2)); xb = Math.min(xb, Math.max(x1, x2)); }
+    xa = Math.max(xa, B.xmin); xb = Math.min(xb, B.xmax);
+    return ln(p.pt(xa, y + m * (xa - v)), p.pt(xb, y + m * (xb - v)), col, w, dash);
   }
   var xf = function(t){ return 4.9 * t * t; };
   function secantFig(dt){
@@ -164,13 +141,77 @@
     s += sm([48, 26], 'red: secant (average v)', { anchor:'start', col:'--mt-d' }) + sm([48, 40], 'dashed: tangent at t = 2.00 s', { anchor:'start' });
     return svg(340, 212, 'Graph of x = 4.90 t squared. A secant line joins the points at t = 2.00 s and t = ' + t2.toFixed(2) + ' s; its slope, the average velocity, is ' + m.toFixed(2) + ' m/s. A dashed tangent line at t = 2.00 s has slope 19.6 m/s. As the time interval shrinks the secant approaches the tangent.', s);
   }
-  var xp = function(t){ return t * t * t - 6 * t * t + 9 * t + 1; };
-  function posFig(){
-    var p = plot({ x0:40, y0:16, w:270, h:160, xmin:0, xmax:4.4, ymin:0, ymax:9 }), s = '';
-    s += p.axes([1, 2, 3, 4], [2, 4, 6, 8], 't (s)', 'x (m)') + p.curve(xp, '--mt-a', 2.2, 0, 4.35);
-    [['A', 0.4, -10], ['B', 1, -12], ['C', 2, -10], ['D', 3, 13], ['E', 4, -12]].forEach(function(q){ var pt = p.pt(q[1], xp(q[1])); s += dot(pt, 4, '--mt-d') + tx([pt[0] + 7, pt[1] + q[2]], q[0], { it:false, bold:true, size:13, col:'--mt-d', anchor:'start' }); });
-    return svg(340, 204, 'Position x versus time t for an object on a line. The curve rises from 1 m at t = 0 to a peak of 5 m at t = 1 s (point B), falls through 3 m at t = 2 s (point C, where the curve changes from bending down to bending up) to a low of 1 m at t = 3 s (point D), then rises to 5 m at t = 4 s (point E). Point A is at t = 0.4 s on the rising part before the peak.', s);
+
+  /* ---- position graph with clickable points and a secant / tangent tool (challenge item) ---- */
+  var xp = function(t){ return t * t * t - 6 * t * t + 9 * t + 1; }, vp = function(t){ return 3 * t * t - 12 * t + 9; };
+  var PB = { x0:40, y0:16, w:270, h:160, xmin:0, xmax:4.4, ymin:0, ymax:9 }, TMAX = 4.35;
+  var PTS = [['A', 0.4, -11, -8], ['B', 1, 0, -14], ['C', 1.5, 10, -8], ['D', 2, 10, -6], ['E', 2.5, 10, -8], ['F', 3, 12, 9], ['G', 4, -12, -4]];
+  function dtOf(u){ u = +u; return (u < 0 ? -2 : 2) * Math.pow(Math.abs(u) / 100, 3); }
+  function fdt(d){ var a = Math.abs(d); return mn(d.toFixed(a >= 0.1 ? 2 : a >= 0.001 ? 4 : 6)); }
+  function fdx(v){ var a = Math.abs(v); if (a === 0 || a >= 0.01) return f3(v, 4); var e = v.toExponential(3).split('e'); return mn(e[0]) + '×10' + sup(+e[1]); }
+  function sup(n){ var M = { '-':'⁻', '0':'⁰', '1':'¹', '2':'²', '3':'³', '4':'⁴', '5':'⁵', '6':'⁶', '7':'⁷', '8':'⁸', '9':'⁹' }; return String(n).split('').map(function(c){ return M[c] || c; }).join(''); }
+  function graphState(k, u){
+    var t1 = PTS[k][1], d = dtOf(u), t2 = Math.max(0, Math.min(TMAX, t1 + d));
+    return { k:k, t1:t1, x1:xp(t1), t2:t2, x2:xp(t2), dt:t2 - t1, ok:Math.abs(t2 - t1) > 1e-9 };
   }
+  function posFig(k, u){
+    var p = plot(PB), s = '', g = graphState(k, u);
+    s += p.axes([1, 2, 3, 4], [2, 4, 6, 8], 't (s)', 'x (m)') + p.curve(xp, '--mt-a', 2.2, 0, TMAX);
+    s += clipLine(PB, p, g.t1, g.x1, vp(g.t1), 1.1, '--ut-muted', 1.3, '6 4');
+    if (g.ok) {
+      var m = (g.x2 - g.x1) / g.dt, lo = Math.min(g.t1, g.t2), hi = Math.max(g.t1, g.t2), ext = 0.35;
+      s += ln(p.pt(g.t1, g.x1), p.pt(g.t2, g.x1), '--mt-e', 1, '3 2') + ln(p.pt(g.t2, g.x1), p.pt(g.t2, g.x2), '--mt-e', 1, '3 2');
+      var a = Math.max(PB.xmin, lo - ext), b = Math.min(PB.xmax, hi + ext), ya = g.x1 + m * (a - g.t1), yb = g.x1 + m * (b - g.t1);
+      var cl = function(t, y){ if (y > PB.ymax) return [g.t1 + (PB.ymax - g.x1) / m, PB.ymax]; if (y < PB.ymin) return [g.t1 + (PB.ymin - g.x1) / m, PB.ymin]; return [t, y]; };
+      var A = cl(a, ya), Bq = cl(b, yb);
+      s += ln(p.pt(A[0], A[1]), p.pt(Bq[0], Bq[1]), '--mt-d', 1.8);
+    }
+    PTS.forEach(function(q, i){
+      var pt = p.pt(q[1], xp(q[1])), on = i === k;
+      s += '<g class="mtpt" data-k="' + i + '"><circle cx="' + n1(pt[0]) + '" cy="' + n1(pt[1]) + '" r="11" style="fill:transparent"/>'
+        + dot(pt, on ? 5.5 : 4, on ? '--mt-d' : '--mt-c') + tx([pt[0] + q[2], pt[1] + q[3]], q[0], { it:false, bold:true, size:13, col:on ? '--mt-d' : '--mt-c' }) + '</g>';
+    });
+    if (g.ok) s += dot(p.pt(g.t2, g.x2), 4.5, '--mt-e');
+    s += sm([PB.x0 + 8, 204], 'red: line through both points (average v)\u2003dashed: tangent', { anchor:'start', size:9.5 });
+    return svg(340, 212, 'Position x versus time t. The curve rises from 1 m at t = 0 to a peak of 5 m at t = 1 s, falls to a low of 1 m at t = 3 s, then rises to 5 m at t = 4 s. Labelled points: '
+      + PTS.map(function(q){ return q[0] + ' at t = ' + q[1] + ' s'; }).join(', ') + '. Selected point ' + PTS[k][0] + ' with a dashed tangent line'
+      + (g.ok ? ', and a red line to a second point at t = ' + g.t2.toFixed(3) + ' s, with slope ' + ((g.x2 - g.x1) / g.dt).toFixed(3) + ' m/s.' : '.'), s);
+  }
+  function posRead(k, u){
+    var g = graphState(k, u), h = 'Point ' + PTS[k][0] + ': (<i>t</i>, <i>x</i>) = (' + g.t1.toFixed(2) + ' s, ' + g.x1.toFixed(3) + ' m)';
+    if (!g.ok) return h + '<br>Move the slider away from 0 to place a second point.';
+    return h + '<br>Second point: (' + g.t2.toFixed(Math.abs(g.dt) >= 0.1 ? 2 : Math.abs(g.dt) >= 0.001 ? 4 : 6) + ' s, ' + g.x2.toFixed(4) + ' m)'
+      + '<br>Average <i>v</i> = Δ<i>x</i>/Δ<i>t</i> = ' + fdx(g.x2 - g.x1) + ' m / ' + fdt(g.dt) + ' s = <b>' + f3((g.x2 - g.x1) / g.dt, 4) + ' m/s</b>';
+  }
+  var graphTool = {
+    fig:function(){
+      var i = 'mtG' + q();
+      return '<div id="' + i + 'Box">' + posFig(1, 50) + '</div>'
+        + '<div class="mtpts" role="group" aria-label="Select a point">' + PTS.map(function(pq, j){ return '<button type="button" class="utbtn" data-k="' + j + '" aria-pressed="' + (j === 1) + '">' + pq[0] + '</button>'; }).join('') + '</div>'
+        + '<div class="utfigctl"><label for="' + i + '"><span>Second point: Δ<i>t</i> =</span> <output id="' + i + 'Out">' + fdt(dtOf(50)) + ' s</output></label>'
+        + '<input type="range" id="' + i + '" min="-100" max="100" step="1" value="50"></div>'
+        + '<div class="mtread" id="' + i + 'Rd">' + posRead(1, 50) + '</div>'
+        + '<p class="mtexp">Click a point (or its button) to read its coordinates. The slider is finer near the middle: Δ<i>t</i> can be made very small, on either side. <button type="button" class="utbtn" id="' + i + 'Rst" style="min-height:28px;padding:2px 8px;font-size:.95em;font-style:normal">Reset</button></p>';
+    },
+    figInit:function(el, api){
+      var i = 'mtG' + q(), sl = document.getElementById(i), box = document.getElementById(i + 'Box'), out = document.getElementById(i + 'Out'), rd = document.getElementById(i + 'Rd'), rs = document.getElementById(i + 'Rst'), bar = el.querySelector('.mtpts');
+      if (!sl) return;
+      var st = api.st; if (st.k === undefined) st.k = 1; if (st.u === undefined) st.u = 50;
+      sl.value = st.u;
+      function draw(){
+        st.u = +sl.value; box.innerHTML = posFig(st.k, st.u); rd.innerHTML = posRead(st.k, st.u);
+        var g = graphState(st.k, st.u), d = g.dt; out.innerHTML = fdt(d) + ' s'; sl.setAttribute('aria-valuetext', 'Delta t = ' + U.plain(fdt(d)) + ' seconds');
+        bar.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed', String(+b.getAttribute('data-k') === st.k)); });
+      }
+      function pick(k){ st.k = k; draw(); var g = graphState(k, st.u); api.say('Point ' + PTS[k][0] + ': t = ' + g.t1.toFixed(2) + ' seconds, x = ' + g.x1.toFixed(3) + ' metres.'); }
+      draw();
+      sl.addEventListener('input', draw);
+      sl.addEventListener('change', function(){ api.say(U.plain(rd.innerHTML.replace(/<br>/g, '. '))); });
+      box.addEventListener('click', function(e){ var g = e.target.closest ? e.target.closest('.mtpt') : null; if (g) pick(+g.getAttribute('data-k')); });
+      bar.addEventListener('click', function(e){ var b = e.target.closest ? e.target.closest('button') : null; if (b) pick(+b.getAttribute('data-k')); });
+      rs.addEventListener('click', function(){ st.k = 1; sl.value = 50; draw(); api.say('Reset: point B, delta t = 0.25 seconds.'); });
+    }
+  };
 
   /* =====================================================================
      RULE CARDS
@@ -207,6 +248,7 @@
     xs:[-1, 1], ys:[-4, 4], xl:'x (m)', yl:'U (J)', a:-1.76, b:1.76,
     extra:function(p, v){ var F = -dUq(v), L = Math.max(-60, Math.min(60, F * 6)), b = p.pt(v, Uq(v)); b = [b[0], b[1] + (Uq(v) < 0 ? 18 : -18)]; return Math.abs(L) > 2 ? arw(b, [b[0] + L, b[1]], '--mt-b', 2.2) + tx([b[0] + L + (L > 0 ? 4 : -4), b[1] - 8], 'F', { col:'--mt-b', anchor:L > 0 ? 'start' : 'end' }) : ''; },
     aria:function(v){ var F = -dUq(v); return 'Potential energy U = 3 x to the 4th minus 8 x squared: a double well with valleys near x = ±1.15 m and a hump at x = 0. At x = ' + v.toFixed(2) + ' m the tangent has slope ' + dUq(v).toFixed(2) + ' J/m, so the force, minus the slope, is ' + F.toFixed(2) + ' N, pointing ' + (Math.abs(F) < 0.05 ? 'nowhere (equilibrium)' : (F > 0 ? 'to the right' : 'to the left')) + ', downhill.'; } };
+  var LET = function(list){ return list.map(function(c){ return [c, c]; }); };
 
   var TUT = {
     id:'cd1', grade:'sf', challenge:true, title:'Calculus Tutorial 1: Derivatives in physics',
@@ -241,17 +283,19 @@
         hint:['Rewrite roots and fractions as powers first: 1/<i>x</i> = <i>x</i><sup>−1</sup>, √<i>x</i> = <i>x</i><sup>1/2</sup>.', 'Differentiate, <i>then</i> substitute the number.'],
         wrap:'<p>60, −11, −0.250, 0.250. The one rule (<i>x<sup>n</sup></i>)′ = <i>nx</i><sup><i>n</i>−1</sup> covers negative and fractional powers too, which is how you will differentiate 1/<i>r</i> and 1/<i>r</i><sup>2</sup> in gravity and electricity.</p>' },
       { tab:'Reading graphs', title:'Velocity and acceleration from a position graph',
-        given:'<p>The graph shows <span class="utm"><i>x</i>(<i>t</i>) = <i>t</i><sup>3</sup> − 6<i>t</i><sup>2</sup> + 9<i>t</i> + 1</span> (m, <i>t</i> in s).</p>',
-        fig:function(){ return posFig(); },
+        given:'<p>The graph shows the position of an object moving along the <i>x</i> axis. Click a lettered point to read its coordinates. The slider places a second point a time Δ<i>t</i> away; the red line through the two points has slope Δ<i>x</i>/Δ<i>t</i>, the average velocity. The dashed line is the tangent at the selected point.</p>',
+        fig:graphTool.fig, figInit:graphTool.figInit,
         fields:[
-          ch('Momentarily at rest at its highest position:', [['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D'], ['E', 'E']], 'B', { miss:'At rest means the tangent is horizontal (<i>v</i> = 0); highest means a peak.' }),
-          ch('Moving in the −<i>x</i> direction:', [['A', 'A'], ['C', 'C'], ['E', 'E']], 'C', { miss:'<i>v</i> < 0 where the curve is going down as <i>t</i> increases.' }),
+          ch('Momentarily at rest at its highest position:', LET(['A', 'B', 'D', 'F', 'G']), 'B', { fb:{ F:'F is also momentarily at rest (flat tangent), but it is the <i>lowest</i> position.', A:'At A the curve is still rising: <i>v</i> > 0.', D:'At D the curve is falling steeply: <i>v</i> < 0.', G:'At G the curve is rising steeply: <i>v</i> > 0.' } }),
+          ch('Moving in the −<i>x</i> direction:', LET(['A', 'E', 'G']), 'E', { miss:'<i>v</i> < 0 where the curve goes down as <i>t</i> increases.' }),
           ch('At A, the acceleration is\u2026', [['p', 'positive'], ['z', 'zero'], ['n', 'negative']], 'n', { fb:{ p:'The curve bends downward (concave down) at A: the slope is decreasing, so <i>a</i> < 0 even though <i>v</i> > 0.', z:'The slope is changing at A (it decreases toward zero at B).' } }),
-          ch('At C, the acceleration is\u2026', [['p', 'positive'], ['z', 'zero'], ['n', 'negative']], 'z', { fb:{ p:'C is where the bending switches from down to up: <i>a</i> = <i>x</i> ″ = 6<i>t</i> − 12 = 0 at <i>t</i> = 2 s.', n:'C is where the bending switches from down to up: <i>a</i> = 0 there.' } }),
-          num('Velocity at E (<i>t</i> = 4.00 s), <i>v</i> = 3<i>t</i><sup>2</sup> − 12<i>t</i> + 9:', 9, { unit:'m/s', traps:[ { v:5, msg:'That is the position at E. Use <i>v</i> = <i>dx</i>/<i>dt</i>.' } ] })
+          ch('At D, the acceleration is\u2026', [['p', 'positive'], ['z', 'zero'], ['n', 'negative']], 'z', { fb:{ p:'Use the tool to compare the slopes at C, D and E: the velocity is most negative at D. It stops decreasing and starts increasing there, so <i>a</i> = <i>dv</i>/<i>dt</i> = 0.', n:'Use the tool to compare the slopes at C, D and E: the velocity is most negative at D. It stops decreasing and starts increasing there, so <i>a</i> = <i>dv</i>/<i>dt</i> = 0.' } }),
+          num('Velocity at C:', vp(1.5), { unit:'m/s', traps:[ { v:xp(1.5) / 1.5, msg:'That is <i>x</i>/<i>t</i>. The velocity is the slope of the tangent: shrink Δ<i>t</i> toward 0.' }, { v:-2.75, msg:'That is an average over a wide interval. Shrink Δ<i>t</i> toward 0 until the red line lies on the dashed tangent.' }, { v:xp(1.5), msg:'That is the position at C, not the slope.' } ] }),
+          num('Velocity at G:', vp(4), { unit:'m/s', traps:[ { v:5, msg:'That is the position at G. The velocity is the slope of the tangent.' }, { v:1.25, msg:'That is <i>x</i>/<i>t</i>. The velocity is the slope of the tangent: shrink Δ<i>t</i> toward 0.' } ] }),
+          num('Average velocity from B to F:', -2, { unit:'m/s', traps:[ { v:2, msg:'The object ends lower than it started: Δ<i>x</i> = <i>x</i><sub>F</sub> − <i>x</i><sub>B</sub> is negative.' }, { v:0, msg:'The object is at rest at both B and F, but the average velocity is Δ<i>x</i>/Δ<i>t</i>, not the average of the two velocities.' }, { v:3, msg:'That is the average of the two positions. Average velocity = Δ<i>x</i>/Δ<i>t</i>.' }, { v:-4, msg:'That is Δ<i>x</i>. Divide by Δ<i>t</i> = 2.00 s.' } ] })
         ],
-        hint:'Slope → sign of <i>v</i>. Bending (concavity) → sign of <i>a</i>: bending up means <i>a</i> > 0, bending down means <i>a</i> < 0.',
-        wrap:'<p>B (<i>v</i> = 0, top), C (<i>v</i> < 0), <i>a</i> < 0 at A, <i>a</i> = 0 at C, <b><i>v</i> = 9.00 m/s</b> at E. Velocity and acceleration can have opposite signs: at A the object is still moving forward but slowing down.</p>' }
+        hint:['Slope → sign of <i>v</i>. Bending (concavity) → sign of <i>a</i>: bending up means <i>a</i> > 0, bending down means <i>a</i> < 0. Where the bending switches, compare the slopes on either side.', 'For a velocity, select the point and move the slider close to the middle: as Δ<i>t</i> → 0 the average velocity settles on the slope of the tangent. For an average, read both points’ coordinates and compute Δ<i>x</i>/Δ<i>t</i>.'],
+        wrap:'<p>B (<i>v</i> = 0, top; F is the bottom), E (<i>v</i> < 0), <i>a</i> < 0 at A, <i>a</i> = 0 at D: the slopes at C, D and E are −2.25, −3.00 and −2.25 m/s, so the velocity is most negative at D and stops decreasing there. <b><i>v</i><sub>C</sub> = −2.25 m/s</b>, <b><i>v</i><sub>G</sub> = 9.00 m/s</b>, and the average from B to F is (1.00 m − 5.00 m)/(2.00 s) = <b>−2.00 m/s</b>, even though the object is at rest at both B and F. (The curve is <i>x</i> = <i>t</i><sup>3</sup> − 6<i>t</i><sup>2</sup> + 9<i>t</i> + 1, so <i>v</i> = 3<i>t</i><sup>2</sup> − 12<i>t</i> + 9 and <i>a</i> = 6<i>t</i> − 12.)</p>' }
       ] },
     /* ================================ STAGE 2 ================================ */
     { name:'Product, quotient and chain rules',
@@ -349,7 +393,7 @@
           num('Percent uncertainty in <i>V</i>:', dVs / Vs * 100, { unit:'%', traps:[ { v:0.02 / 2.5 * 100, msg:'That is the percent uncertainty in <i>r</i>. For <i>r</i><sup>3</sup> it is three times larger.' } ] })
         ],
         hint:'Relative uncertainty: <i>dV</i>/<i>V</i> = 3 <i>dr</i>/<i>r</i> (power rule).',
-        wrap:'<p><i>V</i> = 65.4 ± 1.6 cm<sup>3</sup>: <b>2.40%</b>, three times the 0.800% in <i>r</i>. This is the power rule for uncertainties from the uncertainty tutorials, and the reason a radius must be measured more carefully than anything it is cubed into.</p>' }
+        wrap:'<p><i>V</i> = 65.5 ± 1.6 cm<sup>3</sup>: <b>2.40%</b>, three times the 0.800% in <i>r</i>. This is the power rule for uncertainties from the uncertainty tutorials, and the reason a radius must be measured more carefully than anything it is cubed into.</p>' }
       ] }
     ]
   };
