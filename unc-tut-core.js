@@ -10,6 +10,10 @@ FIELD = { type:'num'|'round'|'choice', prompt, unit?, ... } (see check()).
 Optional TUTORIAL flags:
  grade:'sf'      numeric answers are judged by significant figures (see sfCheck)
  challenge:true  each stage offers a one-try "test out" challenge on its last item
+DEBUGGING (authors only): set  window.utDebug = true  (every tutorial on the page),
+ window.utDebug = { '4009':true }  (one question), or add ?utdebug=1 to the page URL.
+ Debug mode opens every stage, unlocks every item tab, adds a "Fill answers" button
+ and a stage/item jump menu, and never writes to the MOM completion box.
 fig(thisq) returns HTML (usually an SVG) shown under the given values;
 figInit(el, api) makes it interactive. api = { thisq, st (persistent
 per-item object), done, say(msg), every(ms, fn), calm (reduced motion) }.
@@ -201,6 +205,10 @@ UT.tuts[thisq] = T;
 if (T.grade === 'sf') T.stages.forEach(function(S){ S.items.forEach(function(It){ It.fields.forEach(function(f){
 if (f.type === 'num' && f.sf !== false && !f.sf) f.sf = 3; }); }); });
 var SH = UT.state(thisq, T), NS = T.stages.length;
+var DBG = (function(){ var g = window.utDebug; if (opts && opts.debug) return true;
+ if (g === true || g === 1) return true; if (g && typeof g === 'object' && g[thisq]) return true;
+ try { return /[?&]utdebug=1(&|$)/.test(window.location.search); } catch(e){ return false; } })();
+if (DBG) SH.st.forEach(function(x){ x.open = true; });
 var timers = {};
 function stopTimers(n){ (timers[n] || []).forEach(clearInterval); timers[n] = []; }
 function id(n, name){ return 'ut' + n + name + '_' + thisq; }
@@ -241,6 +249,7 @@ return '';
  return m ? Math.min(NS, parseInt(m[1], 10)) : -1;
  }
  function report(){
+ if (DBG) return;
  var box = getBox(); if (!box) return;
  var k = 0; for (var n=0; n<NS; n++) if (stageDone(n)) k++;
  if (rank(box.value) >= k) return; /* never lower what is already recorded */
@@ -302,6 +311,7 @@ pills += '<li class="utpill' + (k === n ? ' utpillactive' : (done ? ' utpilldone
 });
 return '<div class="utroot" id="' + id(n,'Root') + '" role="region" aria-label="' + UT.esc(T.title + ', stage ' + (n+1) + ': ' + S.name) + '">'
 + toolbarHTML(n)
++ (DBG ? dbgBar(n) : '')
 + '<h3 class="uttitle">' + T.title + ' \u2014 Stage ' + (n+1) + ': ' + S.name + '</h3>'
 + '<p class="utsubtitle">' + S.subtitle + '</p>'
 + '<ol class="utstagebar" aria-label="Tutorial stages" id="' + id(n,'Pills') + '">' + pills + '</ol>'
@@ -315,7 +325,7 @@ return '<div class="utroot" id="' + id(n,'Root') + '" role="region" aria-label="
 function tabsHTML(n){
 var st = SH.st[n], S = T.stages[n], h = chalBar(n) + '<div class="uttabs" role="group" aria-label="Items in this stage">';
 S.items.forEach(function(It, i){
-var done = st.items[i].done, unlocked = chalOn(n) ? i === lastI(n) : (done || i === 0 || st.items[i-1].done);
+var done = st.items[i].done, unlocked = DBG || (chalOn(n) ? i === lastI(n) : (done || i === 0 || st.items[i-1].done));
 h += '<button type="button" class="uttab' + (i === st.cur ? ' uttabcur' : '') + (done ? ' uttabdone' : '') + '" data-item="' + i + '"'
 + (unlocked ? '' : ' disabled') + (i === st.cur ? ' aria-current="true"' : '') + '>'
 + '<span class="uttabn">' + (i+1) + '</span> ' + It.tab
@@ -373,6 +383,7 @@ $(n,'Work').innerHTML = '<h4 class="utworkh" id="' + id(n,'WorkH') + '" tabindex
 + '<button type="button" class="utbtn utbtnmain" id="' + id(n,'Check') + '"' + (lock ? ' disabled' : '') + '>' + (ch ? 'Submit my challenge' : 'Check my work') + '</button>'
 + '<button type="button" class="utbtn" id="' + id(n,'Hint') + '"' + (lock || ch ? ' disabled' : '') + '>Hint</button>'
 + '<button type="button" class="utbtn" id="' + id(n,'Clear') + '"' + (lock ? ' disabled' : '') + '>Clear</button>'
++ (DBG && !lock ? '<button type="button" class="utbtn" id="' + id(n,'DbgFill') + '" style="border-style:dashed">Fill answers (debug)</button>' : '')
 + '</div><div class="utfb" id="' + id(n,'Fb') + '"></div>';
 bind(n);
  if (d.skipped) { setFb(n, '<span class="utfbhead">Skipped: you passed the stage challenge.</span>' + (It.wrap ? '<div class="utwrapnote"><p><b>Worked answer</b></p>' + It.wrap + '</div>' : '') + nextBtn(n, i), 'info'); bindNext(n, i); }
@@ -413,9 +424,21 @@ var d = st.items[lastI(n)]; d.inp = {}; d.mark = {}; d.msg = null;
 delete st.chal; st.cur = 0; render(n); announce(n, 'Challenge cancelled. Item 1: ' + T.stages[n].items[0].title + '.');
 });
 $(n,'Hint').addEventListener('click', function(){ hint(n); });
+var df = $(n,'DbgFill'); if (df) df.addEventListener('click', function(){ dbgFill(n); });
 $(n,'Clear').addEventListener('click', function(){
 var d = st.items[st.cur]; d.inp = {}; d.mark = {}; d.msg = null; render(n); announce(n, 'Boxes cleared.');
 });
+}
+function dbgBar(n){
+var o = '';
+T.stages.forEach(function(S, k){ S.items.forEach(function(It, i){ o += '<option value="' + k + ':' + i + '"' + (k === n && i === SH.st[n].cur ? ' selected' : '') + '>Stage ' + (k+1) + ', item ' + (i+1) + ': ' + UT.esc(It.tab) + '</option>'; }); });
+return '<div class="utchal" style="border-color:#e66"><p><b>DEBUG MODE</b> (utDebug): all stages open, all items unlocked; completion is not reported.</p>'
++ '<label>Jump to <select id="' + id(n,'DbgGo') + '">' + o + '</select></label></div>';
+}
+function dbgFill(n){
+var st = SH.st[n], It = T.stages[n].items[st.cur], d = st.items[st.cur];
+It.fields.forEach(function(f, k){ d.inp[k] = f.type === 'num' ? String(Number(f.ans).toPrecision(4)) : String(f.ans); });
+d.mark = {}; d.msg = null; render(n); announce(n, 'Debug: answers filled.');
 }
 function check(n){
 var st = SH.st[n], i = st.cur, It = T.stages[n].items[i], d = st.items[i], issues = [], blanks = 0, firstBad = -1;
@@ -566,6 +589,12 @@ if (k === 'fs') a.fs = (a.fs + 1) % 3; else a[k] = !a[k];
 if (k === 'hc' && a.hc) a.lm = false;
 if (k === 'lm' && a.lm) a.hc = false;
 applyA11y();
+});
+var dg = $(n,'DbgGo'); if (dg) dg.addEventListener('change', function(){
+var p = this.value.split(':'), k = +p[0], i = +p[1]; this.value = n + ':' + SH.st[n].cur;
+if (!$(k,'Root')) openStage(k, false);
+SH.st[k].cur = i; render(k); var r = $(k,'Root'); if (r) r.scrollIntoView({ block:'start' });
+var g = $(k,'DbgGo'); if (g) g.value = k + ':' + i;
 });
 $(n,'Tabs').addEventListener('click', function(e){
 var b = e.target.closest ? e.target.closest('.uttab') : null;
